@@ -163,7 +163,7 @@
     @keyframes flipOut { to { transform: rotateY(90deg); } }
     .suspense + .outcome { animation-delay: 1.1s; }
     .old .flip > *, .old .lost, .old .won { animation-duration: 0s; animation-delay: 0s; }
-    .say { position: absolute; left: 50%; top: 1.7rem; translate: -50% 0; z-index: 8; max-width: 96%; padding: .15rem .55rem; border-radius: .7rem;
+    .say { position: absolute; left: 50%; top: 1.7rem; translate: -50% 0; z-index: 8; width: max-content; max-width: 96%; padding: .15rem .55rem; border-radius: .7rem;
       background: #f4ecd8; color: #2a1d08; font: 800 .78rem/1.4 var(--serif); text-align: center; box-shadow: 0 3px 10px rgba(0, 0, 0, .6); animation: pop .35s .5s both, hush .4s 3.6s forwards; pointer-events: none; }
     @keyframes hush { to { opacity: 0; } }
     .record { font-size: .8rem; color: var(--mute); text-align: center; }

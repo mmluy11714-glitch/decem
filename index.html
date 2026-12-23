@@ -1,0 +1,3476 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0912">
+  <title>DECEM</title>
+  <meta name="description" content="10種の札で読み合う、心理戦カードゲーム。1人でも、友だちとでも。">
+  <meta property="og:title" content="DECEM">
+  <meta property="og:description" content="10種の札で読み合う、心理戦カードゲーム。1人でも、友だちとでも。">
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0a0810; --panel: rgba(22, 18, 34, .88); --line: rgba(216, 179, 106, .28);
+      --gold: #d8b36a; --gold2: #f6e2a8; --ink: #efe9dd; --mute: #9d95ab; --red: #e0565b;
+      --serif: 'Shippori Mincho B1', 'Yu Mincho', 'Hiragino Mincho ProN', serif;
+      --logo: 'Cinzel', 'Shippori Mincho B1', serif;
+    }
+    * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: #3a3150 transparent; }
+    html, body, #root { width: 100%; height: 100%; margin: 0; }
+    body {
+      background: var(--bg); color: var(--ink); overflow: hidden; overscroll-behavior: none;
+      font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic UI', Meiryo, sans-serif;
+      word-break: keep-all; overflow-wrap: anywhere; line-break: strict;
+      -webkit-tap-highlight-color: transparent; user-select: none;
+    }
+    input, select, button { font: inherit; color: inherit; }
+    button { cursor: pointer; touch-action: manipulation; }
+    button:focus-visible, .card.tap:focus-visible, .seat.aim:focus-visible { outline: 2px solid var(--gold2); outline-offset: 2px; }
+
+    /* 背景：絵があれば重ね、なくても成り立つ */
+    .backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none;
+      background: radial-gradient(120% 80% at 50% 38%, #2a1f44 0%, #150f26 45%, #08060d 100%); }
+    .backdrop img { position: absolute; width: 100%; height: 100%; object-fit: cover; opacity: .42; }
+    .backdrop.title img { opacity: .72; }
+    .backdrop::after { content: ''; position: absolute; inset: 0;
+      background: radial-gradient(90% 70% at 50% 45%, transparent 30%, rgba(5, 3, 9, .85) 100%); }
+    .ember { position: absolute; bottom: -12px; width: 4px; height: 4px; border-radius: 50%; background: var(--gold2);
+      box-shadow: 0 0 10px 2px rgba(246, 200, 110, .7); opacity: 0; animation: rise linear infinite; z-index: 1; }
+    @keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: .8; } 100% { transform: translate(40px, -105vh); opacity: 0; } }
+
+    /* ---------- 札 ---------- */
+    .card { --w: 80px; --tint: #555; position: relative; flex: none; width: var(--w); aspect-ratio: 2 / 3;
+      container-type: inline-size; border-radius: 9%/6%; overflow: hidden; isolation: isolate;
+      background: radial-gradient(90% 60% at 50% 38%, var(--tint), #100c1a 92%);
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, .7), 0 6px 16px rgba(0, 0, 0, .55); }
+    .card::after { content: ''; position: absolute; inset: 3.5cqw; border: max(1px, 1.2cqw) solid rgba(246, 226, 168, .62);
+      border-radius: 6cqw; pointer-events: none; z-index: 3; }
+    .card .emblem { position: absolute; left: 22%; top: 24%; width: 56%; height: 38%; color: rgba(255, 244, 214, .88);
+      filter: drop-shadow(0 0 8px rgba(0, 0, 0, .6)); }
+    .card .art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+    .card .shade { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; z-index: 2;
+      background: linear-gradient(transparent, rgba(8, 5, 14, .92) 70%); }
+    .card .rk { position: absolute; left: 6cqw; top: 6cqw; width: 27cqw; height: 27cqw; z-index: 4;
+      display: grid; place-items: center; border-radius: 50%; font: 800 17cqw/1 var(--logo); color: #241708;
+      background: radial-gradient(circle at 35% 30%, #fff3c8, #d2a94f 60%, #8a6524); box-shadow: 0 1px 4px rgba(0, 0, 0, .7); }
+    .card .nm { position: absolute; left: 0; right: 0; bottom: 7cqw; z-index: 4; text-align: center;
+      font: 800 17cqw/1.1 var(--serif); letter-spacing: .12em; padding-left: .12em; color: #fff8e6;
+      text-shadow: 0 1px 6px #000; white-space: nowrap; }
+    .card.back { background: repeating-linear-gradient(45deg, rgba(216, 179, 106, .13) 0 2px, transparent 2px 9px),
+      repeating-linear-gradient(-45deg, rgba(216, 179, 106, .13) 0 2px, transparent 2px 9px),
+      radial-gradient(circle at 50% 50%, #3a2a5e, #130e22 75%); }
+    .card.back .sigil { position: absolute; inset: 0; margin: auto; width: 62%; color: var(--gold); opacity: .9; }
+    .card.tap { cursor: pointer; transition: transform .18s, box-shadow .18s; }
+    .card.glow { box-shadow: 0 0 0 2px var(--gold2), 0 0 22px 2px rgba(246, 200, 90, .55), 0 10px 22px rgba(0, 0, 0, .6); }
+    @media (hover: hover) { .card.tap:hover { transform: translateY(-10px) scale(1.04); } }
+    .card.dim { filter: grayscale(1) brightness(.55); }
+    .card .seen { position: absolute; right: 4cqw; top: 6cqw; z-index: 5; width: 28cqw; height: 28cqw; border-radius: 50%;
+      background: #3b2357; border: 1px solid var(--gold2); display: grid; place-items: center; }
+    .card .seen svg { width: 70%; height: 70%; color: var(--gold2); }
+
+    /* ---------- 骨組み ---------- */
+    .app { position: relative; z-index: 2; height: 100vh; height: 100dvh; display: grid;
+      grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr);
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+    .bar { display: flex; align-items: center; gap: .5rem; padding: .35rem .7rem; border-bottom: 1px solid var(--line);
+      background: rgba(10, 8, 18, .82); }
+    .logo-s { font: 800 1.15rem var(--logo); letter-spacing: .28em; color: var(--gold2); margin-right: auto; }
+    .pill { display: inline-flex; align-items: center; gap: .3rem; border: 1px solid var(--line); border-radius: 99px;
+      padding: .22rem .75rem; background: rgba(255, 255, 255, .04); font-size: .8rem; white-space: nowrap; }
+    button.pill:hover { border-color: var(--gold); }
+    .main { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr); }
+    .table { display: grid; min-height: 0; min-width: 0; grid-template-rows: auto minmax(0, 1fr) auto; gap: .5rem; padding: .5rem;
+      width: 100%; max-width: 68rem; margin: 0 auto; }
+    .chron { display: none; }
+    .ticker { font-size: .72rem; color: var(--mute); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 1.1em; }
+    @media (min-width: 1000px) {
+      .main { grid-template-columns: minmax(0, 1fr) 17rem; }
+      .chron { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); background: rgba(10, 8, 18, .72); }
+      .only-narrow { display: none !important; }
+    }
+    .chron h3 { margin: 0; padding: .55rem; font: 800 .8rem var(--serif); letter-spacing: .4em; color: var(--gold); text-align: center; border-bottom: 1px solid var(--line); }
+    .logs { flex: 1; min-height: 0; overflow-y: auto; padding: .6rem .8rem; font-size: .82rem; line-height: 1.65; }
+    .logs div { padding: .22rem 0; border-bottom: 1px solid rgba(255, 255, 255, .05); color: #c9c2d4; }
+    .logs div.act { color: var(--gold2); font-weight: 700; margin-top: .35rem; }
+    .logs div.big { color: #ff9a8c; font-weight: 700; }
+
+    /* 相手の席 */
+    .seats { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 13rem); justify-content: center; gap: .5rem; }
+    .seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .35rem .3rem .4rem;
+      border: 1px solid var(--line); border-radius: .8rem; background: var(--panel); min-width: 0; transition: box-shadow .2s, border-color .2s; }
+    .seat.turn { border-color: var(--gold2); box-shadow: 0 0 18px rgba(246, 200, 90, .38), inset 0 0 18px rgba(246, 200, 90, .12); }
+    .seat.aim { cursor: pointer; border-color: var(--red); animation: aim 1s ease-in-out infinite; }
+    @keyframes aim { 50% { box-shadow: 0 0 20px rgba(224, 86, 91, .75); } }
+    .seat.out { filter: grayscale(1); opacity: .6; }
+    .who { display: flex; align-items: center; gap: .3rem; font: 800 .85rem var(--serif); white-space: nowrap; }
+    .who svg { width: 1rem; height: 1rem; color: var(--gold2); flex: none; }
+    .seat { --sw: min(14vw, 9vh, 5.2rem); }
+    .seat .card { --w: var(--sw); }
+    .holding { min-height: calc(var(--sw) * 1.5); }
+    .stamp { position: absolute; left: 50%; top: calc(1.9rem + var(--sw) * .75); translate: -50% -50%; rotate: -12deg; font: 800 1.2rem var(--serif); color: #ff8b80;
+      border: 2px solid #ff8b80; border-radius: .3rem; padding: 0 .5rem; background: rgba(20, 0, 0, .7); white-space: nowrap; animation: stamp .45s both; }
+    @keyframes stamp { from { scale: 2.4; opacity: 0; } }
+    .chips { display: flex; justify-content: center; gap: 2px; min-height: 1.45rem; max-width: 100%; flex-wrap: wrap; }
+    .chips.some::before { content: '捨て札'; width: 100%; text-align: center; font-size: .6rem; line-height: 1.2; color: var(--mute); }
+    .me .chips::before { display: none; }
+    .chip small { font: 600 .5rem/1 var(--serif); white-space: nowrap; }
+    .chip { --tint: #444; width: 1.55rem; height: 2.1rem; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font: 800 .85rem/1 var(--logo);
+      background: linear-gradient(160deg, var(--tint), #120d1e); border: 1px solid rgba(246, 226, 168, .35); }
+    .chip.hid { background: #191327; color: var(--mute); }
+    .chip.mine { opacity: .6; border-style: dashed; }
+
+    /* 場 */
+    .arena { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: .45rem; padding: .4rem; border-radius: 1.2rem; border: 1px solid var(--line); container-type: size;
+      background: radial-gradient(70% 80% at 50% 50%, rgba(80, 52, 120, .38), rgba(10, 8, 18, .55)); overflow: hidden; }
+    .arena::before { content: ''; position: absolute; width: min(70%, 58vh); aspect-ratio: 1; border-radius: 50%; border: 1px solid rgba(216, 179, 106, .2);
+      box-shadow: 0 0 0 10px transparent, 0 0 0 11px rgba(216, 179, 106, .12), inset 0 0 40px rgba(216, 179, 106, .08); pointer-events: none; }
+    .arena > * { position: relative; }
+    .arena.skippable { cursor: pointer; }
+    .arena .card { --w: max(2.6rem, min(21cqw, calc((100cqh - 9rem) * .66), 9.5rem)); }
+    .arena.choosing .card { --w: max(2.6rem, min(18cqw, calc((100cqh - 7rem) * .66), 8rem)); }
+    .arena.ended { gap: .25rem; }
+    .arena.ended .card { --w: max(2.2rem, min(18cqw, calc((100cqh - 12.5rem) * .66), 8rem)); }
+    .endbar { align-items: center; gap: 1rem; }
+    .shown { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
+    .headline { font: 800 clamp(.85rem, 2.4vh, 1.15rem)/1.5 var(--serif); color: var(--gold2); text-align: center; letter-spacing: .06em; text-shadow: 0 2px 8px #000; }
+    .outcome { max-width: 26rem; text-align: center; font: 600 clamp(.85rem, 2.3vh, 1.1rem)/1.55 var(--serif); padding: .3rem 1.1rem; border-radius: .5rem;
+      background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .7) 15% 85%, transparent); animation: up .35s both; }
+    @keyframes up { from { opacity: 0; transform: translateY(8px); } }
+    .duel { display: flex; align-items: center; justify-content: center; gap: clamp(.6rem, 3vw, 2.4rem); }
+    .side { display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+    .side .cards { display: flex; gap: .4rem; }
+    .tag { font: 800 .8rem var(--serif); padding: .05rem .8rem; border-radius: 99px; border: 1px solid var(--line); background: rgba(8, 5, 14, .85); white-space: nowrap; }
+    .mark { min-width: 3.2rem; text-align: center; font: 800 clamp(1.2rem, 4vh, 2.2rem)/1.2 var(--logo); color: var(--gold2); text-shadow: 0 0 16px rgba(246, 200, 90, .7); animation: pop .4s both; white-space: nowrap; }
+    .mark small { display: block; font: 800 .8rem var(--serif); color: var(--ink); text-shadow: none; }
+    .mark.hit small { color: #ff9a8c; font-size: 1.1rem; }
+    @keyframes pop { from { scale: .2; opacity: 0; } 70% { scale: 1.18; } }
+    .from-l { animation: fromL .55s cubic-bezier(.2, .8, .25, 1) both; }
+    .from-r { animation: fromR .55s cubic-bezier(.2, .8, .25, 1) both; }
+    @keyframes fromL { from { transform: translateX(-35vw) rotate(-12deg); opacity: 0; } }
+    @keyframes fromR { from { transform: translateX(35vw) rotate(12deg); opacity: 0; } }
+    .lost { animation: lost .8s 1.15s forwards; }
+    @keyframes lost { to { filter: grayscale(1) brightness(.5); transform: rotate(8deg) scale(.9); } }
+    .won { animation: won .8s 1.15s forwards; }
+    .flip { position: relative; perspective: 600px; }
+    .flip > .front { animation: flipIn .25s var(--d) ease-out both; }
+    .flip > .rear { position: absolute; inset: 0; animation: flipOut .25s calc(var(--d) - .25s) ease-in forwards; }
+    @keyframes flipIn { from { transform: rotateY(90deg); } }
+    @keyframes flipOut { to { transform: rotateY(90deg); } }
+    .suspense + .outcome { animation-delay: 1.1s; }
+    .old .flip > *, .old .lost, .old .won { animation-duration: 0s; animation-delay: 0s; }
+    .say { position: absolute; left: 50%; top: 1.7rem; translate: -50% 0; z-index: 8; max-width: 96%; padding: .15rem .55rem; border-radius: .7rem;
+      background: #f4ecd8; color: #2a1d08; font: 800 .78rem/1.4 var(--serif); text-align: center; box-shadow: 0 3px 10px rgba(0, 0, 0, .6); animation: pop .35s .5s both, hush .4s 3.6s forwards; pointer-events: none; }
+    @keyframes hush { to { opacity: 0; } }
+    .record { font-size: .8rem; color: var(--mute); text-align: center; }
+    .record b { color: var(--gold2); }
+    @keyframes won { to { box-shadow: 0 0 0 2px var(--gold2), 0 0 34px 6px rgba(246, 200, 90, .7); transform: scale(1.07); } }
+    .old { opacity: .62; }
+    .old .from-l, .old .from-r, .old .mark, .old .outcome { animation-duration: 0s; animation-delay: 0s; }
+    .hint { position: absolute !important; left: 50%; translate: -50% 0; white-space: nowrap; bottom: .4rem; font-size: .85rem; color: var(--gold2); animation: blink 1.4s ease-in-out infinite; }
+    @keyframes blink { 50% { opacity: .35; } }
+
+    .btn { border: 1px solid var(--line); background: linear-gradient(#2c2342, #1a1429); border-radius: .6rem; padding: .45rem 1.3rem;
+      font: 800 .95rem var(--serif); letter-spacing: .08em; transition: filter .15s, transform .15s; white-space: nowrap; }
+    .btn:hover { filter: brightness(1.3); border-color: var(--gold); }
+    .btn:active { transform: scale(.96); }
+    .btn:disabled { opacity: .4; cursor: default; }
+    .btn.gold { background: linear-gradient(#f6e2a8, #c9973f 55%, #a5762a); color: #2a1a05; border-color: #fff0c4; box-shadow: 0 4px 18px rgba(216, 165, 70, .35); }
+    .row { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
+    .choice { display: flex; flex-direction: column; align-items: center; gap: .55rem; width: 100%; animation: up .3s both; }
+    .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; width: min(30rem, 100%); }
+    .numbers .btn { padding: .25rem 0; display: flex; flex-direction: column; align-items: center; line-height: 1.25; letter-spacing: 0; }
+    .numbers b { font: 800 1.15rem var(--logo); color: var(--gold2); }
+    .numbers span { font-size: .72rem; }
+    .numbers i { font: normal .62rem sans-serif; color: var(--mute); }
+    .numbers .none { opacity: .38; }
+
+    .arena .pile .card { --w: min(9vw, 6.5vh, 3.4rem); }
+    .pile { position: absolute !important; left: .6rem; bottom: .5rem; display: flex; gap: .45rem; align-items: flex-end; font-size: .66rem; color: var(--mute); text-align: center; }
+    .pile .card { --w: min(9vw, 6.5vh, 3.4rem); }
+    .pile .stack { box-shadow: 3px -3px 0 -1px #241a3a, 6px -6px 0 -2px #1a1329, 0 6px 14px rgba(0, 0, 0, .6); }
+    .pile .gone { width: min(9vw, 6.5vh, 3.4rem); aspect-ratio: 2/3; border: 1px dashed var(--line); border-radius: 6px; }
+    @media (max-width: 520px) { .arena .pile .card, .pile .gone { --w: 2.2rem; width: 2.2rem; } .arena.has-pile { padding-bottom: 4.1rem; } }
+
+    /* 自分 */
+    .me { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: .6rem; padding: .55rem .8rem;
+      border: 1px solid var(--line); border-radius: 1.2rem; background: var(--panel); transition: box-shadow .2s, border-color .2s; }
+    .me.turn { border-color: var(--gold2); box-shadow: 0 0 22px rgba(246, 200, 90, .32), inset 0 0 26px rgba(246, 200, 90, .1); }
+    .me.out { filter: grayscale(.8); }
+    .me .chips { justify-content: flex-start; }
+    .me .label { font-size: .66rem; color: var(--mute); margin: .25rem 0 .15rem; }
+    .hand { display: flex; gap: clamp(.5rem, 2vw, 1.1rem); justify-content: center; min-width: min(14rem, 44vw); }
+    .hand .card { --w: min(23vw, 17vh, 9rem); animation: deal .4s both; }
+    @keyframes deal { from { transform: translateY(30px) rotate(6deg); opacity: 0; } }
+    .status { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; font-size: .75rem; }
+    .badge { background: var(--gold); color: #261802; font-weight: 800; border-radius: 99px; padding: .1rem .6rem; white-space: nowrap; }
+    .badge.red { background: #6d1f24; color: #ffd2cd; }
+
+    /* 効果の帯 */
+    .fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
+    .fx::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--tint), transparent 65%); animation: flash 1.1s both; }
+    .fx .band { position: relative; width: 100%; text-align: center; padding: .5rem 0 .7rem; color: #fff8e6;
+      background: linear-gradient(90deg, transparent, rgba(6, 4, 11, .92) 20% 80%, transparent);
+      border-block: 1px solid rgba(246, 226, 168, .45); animation: band 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+    .fx .band b { display: block; font: 800 clamp(1.8rem, 8vh, 4rem)/1.2 var(--serif); letter-spacing: .35em; padding-left: .35em; text-shadow: 0 0 26px var(--tint); }
+    .fx .band span { font: 600 .9rem var(--serif); letter-spacing: .4em; color: var(--gold2); }
+    @keyframes flash { 0% { opacity: 0; } 25% { opacity: .65; } 100% { opacity: 0; } }
+    @keyframes band { 0% { transform: scaleY(0); opacity: 0; } 18% { transform: scaleY(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: translateX(4%); opacity: 0; } }
+
+    /* 挿絵のカットインと、山場の専用演出 */
+    .fx { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem; --dur: 1.4s; }
+    .fx::before { animation-duration: var(--dur); }
+    .fx .band { animation-duration: var(--dur); z-index: 2; }
+    .fx .cutin { --w: min(52vw, 36vh, 15rem); position: relative; z-index: 1; box-shadow: 0 0 50px 6px var(--tint), 0 14px 40px rgba(0, 0, 0, .8); animation: cutin var(--dur) cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes cutin { 0% { transform: scale(.55) rotateY(75deg); opacity: 0; } 22% { transform: scale(1.04); opacity: 1; } 80% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.1); opacity: 0; } }
+    .fx.big { --dur: 2s; }
+    /* 革命：赤く揺れる */
+    .fx.k1::before { background: radial-gradient(circle, rgba(200, 30, 40, .95), rgba(60, 0, 8, .7) 70%); animation: pulse var(--dur) both; }
+    .fx.k1 .cutin, .fx.k1 .band b { animation: cutin var(--dur) both, shake .12s .35s 9 linear; }
+    .fx.k1 .band b { animation: shake .12s .35s 9 linear; }
+    @keyframes pulse { 0% { opacity: 0; } 15% { opacity: .9; } 30% { opacity: .5; } 45% { opacity: .9; } 85% { opacity: .65; } 100% { opacity: 0; } }
+    @keyframes shake { 25% { translate: -10px 3px; } 75% { translate: 10px -3px; } }
+    /* 公開処刑：暗転して刃が落ちる */
+    .fx.k9::before { background: rgba(0, 0, 0, .82); animation: pulse var(--dur) both; }
+    .fx.k9::after { content: ''; position: absolute; z-index: 3; left: -30%; top: 50%; width: 160%; height: 7px; rotate: -32deg; transform-origin: left; background: linear-gradient(90deg, transparent, #fff 30% 70%, transparent); box-shadow: 0 0 24px 8px rgba(255, 90, 70, .9); animation: slash .5s .75s both; }
+    @keyframes slash { 0% { transform: scaleX(0); opacity: 1; } 35% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1) scaleY(.2); opacity: 0; } }
+    .fx.k9 .cutin { animation: cutin var(--dur) both, shake .1s .9s 4 linear; }
+    /* 転生：光の中から戻る */
+    .fx.k10::after { content: ''; position: absolute; width: 150vmax; height: 150vmax; left: calc(50% - 75vmax); top: calc(50% - 75vmax); background: repeating-conic-gradient(rgba(235, 242, 255, .5) 0 6deg, transparent 6deg 18deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 55%); mask: radial-gradient(circle, #000 0, transparent 55%); animation: rays var(--dur) both; }
+    @keyframes rays { 0% { opacity: 0; rotate: 0deg; } 30% { opacity: 1; } 80% { opacity: .7; } 100% { opacity: 0; rotate: 40deg; } }
+    .fx.k10 .cutin { animation: revive var(--dur) cubic-bezier(.2, .8, .2, 1) both; }
+    @keyframes revive { 0% { transform: translateY(40vh); opacity: 0; filter: brightness(3); } 35% { transform: translateY(0); opacity: 1; filter: brightness(1.8); } 55% { filter: brightness(1); } 82% { opacity: 1; } 100% { transform: translateY(-4vh); opacity: 0; } }
+    /* 決着：後光 */
+    .arena.ended::after { content: ''; position: absolute; width: 160cqmax; height: 160cqmax; left: calc(50% - 80cqmax); top: calc(50% - 80cqmax); pointer-events: none; z-index: 0; background: repeating-conic-gradient(rgba(246, 208, 120, .17) 0 7deg, transparent 7deg 20deg); -webkit-mask: radial-gradient(circle, #000 0, transparent 52%); mask: radial-gradient(circle, #000 0, transparent 52%); animation: turn 24s linear infinite, fade 1s both; }
+    @keyframes turn { to { rotate: 360deg; } }
+    .arena.ended > .endbar .mark { animation: pop .6s both, glow 1.6s .6s ease-in-out infinite; }
+    @keyframes glow { 50% { text-shadow: 0 0 34px rgba(255, 214, 120, 1), 0 0 60px rgba(246, 170, 60, .8); } }
+
+    /* 窓 */
+    .veil { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: .8rem; background: rgba(4, 2, 8, .76); backdrop-filter: blur(3px); animation: fade .18s both; }
+    @keyframes fade { from { opacity: 0; } }
+    .win { position: relative; width: min(34rem, 100%); max-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--gold);
+      border-radius: 1rem; background: linear-gradient(#1e1730, #100c1c); box-shadow: 0 20px 60px rgba(0, 0, 0, .7); animation: up .22s both; overflow: hidden; }
+    .win h2 { margin: 0; padding: .7rem 2.6rem; text-align: center; font: 800 1.1rem var(--serif); letter-spacing: .3em; color: var(--gold2); border-bottom: 1px solid var(--line); }
+    .win .body { padding: .9rem; overflow-y: auto; min-height: 0; }
+    .x { position: absolute; right: .5rem; top: .5rem; width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--line); background: #1a1429; z-index: 2; line-height: 1; }
+    .detail { display: flex; gap: 1.1rem; align-items: center; }
+    .detail .card { --w: min(38vw, 34vh, 12.5rem); }
+    .detail .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
+    .detail .kw { font: 800 1.35rem var(--serif); color: var(--gold2); letter-spacing: .15em; }
+    .detail p { margin: 0; line-height: 1.8; font-size: .95rem; }
+    .list { display: flex; flex-direction: column; gap: .45rem; }
+    .list .item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .7rem; align-items: center; padding: .35rem; border-radius: .6rem; background: rgba(255, 255, 255, .035); }
+    .list .card { --w: 3rem; }
+    .list b { font: 800 .95rem var(--serif); color: var(--gold2); margin-right: .5rem; }
+    .list p { margin: .15rem 0 0; font-size: .8rem; line-height: 1.55; }
+    .list .num { font-size: .7rem; color: var(--mute); text-align: center; white-space: nowrap; }
+    .list .num strong { display: block; font: 800 1.2rem var(--logo); color: var(--ink); }
+
+    /* タイトルと結果 */
+    .screen { position: relative; z-index: 2; height: 100vh; height: 100dvh; overflow-y: auto; display: flex; padding: 1rem; }
+    .title-box { margin: auto; display: flex; flex-direction: column; align-items: center; gap: .8rem; width: min(26rem, 100%); animation: up .5s both; }
+    .fan { display: flex; justify-content: center; height: min(26vh, 13rem); }
+    .fan .card { --w: min(17vh, 8.6rem, 27vw); margin: 0 -.9rem; transform-origin: 50% 120%; align-self: center; }
+    .fan .card:nth-child(1) { transform: rotate(-13deg) translateY(.5rem); }
+    .fan .card:nth-child(2) { z-index: 2; transform: translateY(-.4rem); }
+    .fan .card:nth-child(3) { transform: rotate(13deg) translateY(.5rem); }
+    .logo { margin: .5rem 0 0; white-space: nowrap; font: 800 clamp(2.8rem, min(11vh, 17vw), 5.6rem)/1 var(--logo); letter-spacing: .28em; padding-left: .28em;
+      background: linear-gradient(#fff6d2 20%, #d8a94e 60%, #8d6526); -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 3px 14px rgba(216, 165, 70, .45)); }
+    .panel { width: 100%; display: flex; flex-direction: column; gap: .7rem; padding: 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--panel); }
+    .field { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); align-items: center; gap: .6rem; font-size: .82rem; color: var(--mute); }
+    .field input[type=text], .field input[type=password], .field select { width: 100%; background: #0e0a18; border: 1px solid var(--line); border-radius: .5rem; padding: .4rem .6rem; color: var(--ink); user-select: text; }
+    .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; }
+    .seg button { border: 0; background: #0e0a18; padding: .42rem 0; color: var(--mute); white-space: nowrap; }
+    .seg button + button { border-left: 1px solid var(--line); }
+    .seg button[aria-pressed=true] { background: linear-gradient(#f6e2a8, #bd8c38); color: #271803; font-weight: 800; }
+    .note { margin: 0; font-size: .72rem; color: var(--mute); line-height: 1.6; }
+    .note.center { text-align: center; }
+    .howto { margin: 0 0 .7rem; padding: .6rem .8rem .6rem 1.9rem; border: 1px solid var(--line); border-radius: .6rem; font: 600 .92rem/1.8 var(--serif); }
+    .howto .sub { list-style: none; margin-left: -1.1rem; font-size: .76rem; color: var(--mute); }
+    .last { max-width: 30rem; text-align: center; font-size: .8rem; line-height: 1.6; color: var(--mute); }
+    .crest { position: absolute !important; inset: 0; margin: auto; width: min(52%, 46cqh); aspect-ratio: 1; color: var(--gold); opacity: .09; pointer-events: none; }
+    .crest .sigil { width: 100%; height: 100%; }
+    .start { font-size: 1.25rem; padding: .7rem; letter-spacing: .4em; }
+    .lobby .room { text-align: center; color: var(--mute); font-size: .82rem; }
+    .lobby .room b { display: block; font-size: 1.9rem; letter-spacing: .2em; padding-left: .2em; color: var(--gold2); line-height: 1.3; }
+    .members { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; }
+    .members li { display: flex; justify-content: space-between; padding: .4rem .8rem; background: #0e0a18; }
+    .members li + li { border-top: 1px solid var(--line); }
+    .members li span { font-size: .75rem; color: var(--mute); }
+    .members li.off { opacity: .4; }
+    .join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+    .join input { text-transform: uppercase; letter-spacing: .15em; }
+    .net-status { color: var(--gold2); }
+    .links { display: flex; gap: .6rem; justify-content: center; }
+    .links .btn { font-size: .8rem; padding: .25rem 1rem; color: var(--ink); text-decoration: none; }
+
+    .result { position: fixed; inset: 0; z-index: 70; display: flex; overflow-y: auto; padding: 1rem; background: rgba(5, 3, 10, .95); backdrop-filter: blur(4px); animation: fade .4s both; }
+    .result .box { margin: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(.6rem, 2.4vh, 1.4rem); }
+    .result h2 { margin: 0; font: 800 clamp(2.6rem, 11vh, 6rem)/1.1 var(--serif); letter-spacing: .3em; padding-left: .3em; color: var(--gold2); text-shadow: 0 0 40px rgba(246, 200, 90, .7); animation: pop .6s both; }
+    .result h2.lose { color: #9bb3ff; text-shadow: 0 0 40px rgba(90, 120, 246, .7); }
+    .result h2.draw { color: #cfcad8; text-shadow: none; }
+    .ranks { display: flex; gap: clamp(.4rem, 2vw, 1.2rem); justify-content: center; }
+    .ranks .side { padding: .5rem; border-radius: .8rem; border: 1px solid var(--line); background: var(--panel); animation: up .5s both; }
+    .ranks .side.first { border-color: var(--gold2); box-shadow: 0 0 26px rgba(246, 200, 90, .45); }
+    .ranks .card { --w: min(17vw, 20vh, 7.5rem); }
+    .ranks .place { font: 800 .8rem var(--serif); color: var(--gold); }
+
+    @media (max-width: 620px) {
+      .me { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hand hand" "meta status"; row-gap: .35rem; }
+      .me .meta { grid-area: meta; display: flex; gap: .5rem; align-items: center; min-width: 0; }
+      .me .hand { grid-area: hand; }
+      .me .status { grid-area: status; }
+      .me .label { display: none; }
+      .me .chips { margin: 0; }
+      .logo-s { font-size: 1rem; letter-spacing: .15em; }
+      .bar { gap: .3rem; padding: .3rem .5rem; }
+      .pill { padding: .2rem .55rem; font-size: .75rem; }
+      .detail { flex-direction: column; text-align: center; }
+      .duel { gap: .5rem; }
+      .duel .card { max-width: 19cqw; }
+      .arena .card { --w: max(2.4rem, min(21cqw, calc((100cqh - 11.5rem) * .66), 9.5rem)); }
+      .ranks .side { padding: .35rem .2rem; }
+      .ranks .tag { padding: .05rem .35rem; font-size: .7rem; }
+    }
+    @media (max-height: 560px) {
+      .table { gap: .25rem; padding: .25rem; grid-template-columns: minmax(0, 1fr); }
+      .table .ticker { display: none; }
+      .bar { padding: .15rem .6rem; }
+      .seat { flex-direction: row; flex-wrap: wrap; justify-content: center; padding: .15rem; gap: .15rem .4rem; }
+      .seat .who { width: 100%; justify-content: center; font-size: .72rem; }
+      .seat .chips { min-height: 0; align-self: center; }
+      .chip { width: .8rem; height: 1.1rem; font-size: .58rem; }
+      .chip small, .chips.some::before { display: none; }
+      .seat { --sw: 1.7rem; }
+      .holding { min-height: 0; }
+      .last { font-size: .7rem; }
+      .arena { gap: .15rem; padding: .2rem; border-radius: .7rem; }
+      .arena { flex-direction: row; flex-wrap: wrap; align-content: center; column-gap: .8rem; }
+      .arena .card, .arena.choosing .card { --w: max(2rem, min(calc((100cqh - 2.4rem) * .66), 4.6rem)); }
+      .shown { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: .8rem; }
+      .outcome { max-width: 15rem; }
+      .choice { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .4rem .8rem; }
+      .headline { font-size: .8rem; }
+      .outcome { font-size: .75rem; padding: .05rem .8rem; }
+      .tag { font-size: .65rem; }
+      .btn { padding: .2rem .9rem; font-size: .82rem; }
+      .numbers { grid-template-columns: repeat(10, minmax(0, 1fr)); width: 100%; }
+      .numbers i { display: none; }
+      .me { padding: .2rem .6rem; border-radius: .7rem; }
+      .hand .card { --w: 3.6rem; }
+      .pile { display: none; }
+      .title-box { flex-direction: row; flex-wrap: wrap; justify-content: center; width: min(46rem, 100%); }
+      .title-box .hero { display: flex; flex-direction: column; align-items: center; gap: .5rem; width: 16rem; }
+      .title-box .panel { width: min(24rem, 100%); gap: .4rem; padding: .6rem; }
+      .logo { font-size: 3rem; }
+      .fan { height: 8rem; }
+      .fan .card { --w: 5rem; }
+      .ranks .card { --w: 3.6rem; }
+    }
+    .title-box .hero { display: flex; flex-direction: column; align-items: center; gap: .8rem; }
+    /* 背の低い縦画面（小型スマホ）：場の高さを確保する */
+    @media (max-width: 620px) and (max-height: 700px) and (min-height: 561px) {
+      .table { gap: .3rem; padding: .35rem; }
+      .seat { --sw: min(12vw, 6.5vh); gap: .15rem; padding: .2rem; }
+      .chips.some::before, .chip small { display: none; }
+      .chip { width: 1.1rem; height: 1.4rem; font-size: .7rem; }
+      .hand .card { --w: min(21vw, 12vh); }
+      .me { padding: .3rem .6rem; row-gap: .2rem; }
+      .ticker { display: none; }
+      .arena { gap: .25rem; }
+      .arena.has-pile { padding-bottom: 3.2rem; }
+      .arena .pile .card, .pile .gone { --w: 1.7rem; width: 1.7rem; }
+      .outcome { font-size: .8rem; line-height: 1.4; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .ember { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+  window.jpBreaks = (() => {
+// 文の改行位置を決める：文節の切れ目だけで折り返す。ブラウザ任せにすると、端末によって言葉の途中や、かぎかっこと助詞の間で折れるため。
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
+const KANJI = /[\u3400-\u9fff々〆ヶ]/, HIRA = /[ぁ-ゖ]/, KATA = /[ァ-ヺー]/, NUM = /[0-9０-９A-Za-zＡ-Ｚａ-ｚ.+\-×%:／/]/, OPEN = /[「『（(【〈《“]/, CLOSE = /[」』）)】〉》”]/, STOP = /[、。，．！？!?]/, DASH = /[…―—‥]/;
+const NOHEAD = /[ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮー々、。，．！？!?」』）)】〉》”・：；:;…―—‥〜～]/;
+// 前の言葉につく言葉（この前では折らない）
+const FUNC = new Set('は が を に へ と で の も や か ね よ な わ さ ぞ ぜ し て た だ ば ん ず ぬ う よう です ます でし まし ました でした だっ だった だろう でしょう でしょ なら なく なくて ない なかっ なかった なけれ ません ませ たい たく たかっ たがる られ られる れ れる せ せる させ させる そう そうだ らしい らしく みたい みたいな ようだ ような ように から まで より だけ しか ほど ぐらい くらい など なんて こそ さえ すら ずつ ばかり のに ので けど けれど けれども ながら つつ たり だり ても でも とも には では とは への との からは までは にも へは へも よりも って という といった として について によって による ため ごと たち さん くん ちゃん さま 中 後 前 上 下 内 外 用 目 的 性 たら だら なり やら とか かも かしら っけ ぬける つけ きれ すぎ すぎる にくい やすい づらい がち っぽい め'.split(' '));
+// 「〜て」「〜で」のあとについて、ひとまとまりになる言葉
+const AUX = /^(る|ろ|ん|と(い|く|け)|い(る|た|て|な|ま|く|っ|け|ら|れ)|く(る|れ)|き(た|て|ま)|こ(な|よ|い)|し(ま|ち)|み(る|た|て|ま|よ|な|せ)|お(く|い|き|こ)|あ(る|っ|り|げ)|ほし|もら|くださ|ちょうだい|や(る|っ|り)|の|な(い|ら|か))/;
+const PART = /(は|が|を|に|へ|と|で|も|の|や|て|から|まで|より|だけ|ほど|など|しか|ば|ながら|たり|ても|でも|には|では|とは|なら|けど|ので|のに|って|という)$/;
+// 動詞の頭の形（この形のあとの漢字は、続けてひとつの言葉。例：取り出す・飾り彫り・思い出）
+const STEM = /[\u3400-\u9fff][りきみちしびぎじえけげせめれべねぎび]$|[思言追使買笑匂会合向払拾迷違失願争洗歌吸縫食問商狂習添揃漂住扱誘]い$/;
+// 途中で折らない言葉（区切りの辞書がまちがえやすいもの）
+const WHOLE = /海辺の町|うそしか|すのこ|くまのこ|きのこ|たけのこ|しろがね丸|なでおろ|もど[っるりす]|あずか|とおり|とおく|もりの|やまの|のぞ[いくきみむ]|はず[れすしむ]|かわるがわる|ひと巻き|取っ手|まわり道|くりかえ|がら[なずん]|ほど[いくけか]|水やり|でし[ょた]|はが[しすれ]|ふた口|かみ合|ことり|ひと[口言息切]|ばらばら|まるごと|ちょうちん|はさ[まみむ]|手がかり|まちが[えいうっわ]|たのし|とも[しすせっりる]|とけ[てるた]|とじ[てるたら]|のび|のぼ|なら[びべんぶ]|へこ[みんむ]|とば[しすさ]|やぐら|はげ[かてる]|にじ[んみむ]|くもり|やり[たす]|もら[えっいう]|や[んむ][でだま]|とん[でだ]|しがりや|らくがき|てがみ|はみ出|ひるがえ|へる|のる|つのり|のけ[なるて]|どけい|やわらか|いつもどおり|いつもの通り|ひとけ|ひとまわり|ひとひら|みならい|てて|て(?:ま[しすせ]|た[んよ]|ら[れっん]|るん)|っと[るら]|[^、。」』！？…\s](?:じゃ(?=[。、なあよろ])|です|だけど|だから|だがね|なんだ|なの[によか]|ねえ|ねー)/g;
+const KEEP = /^(少し|もし|しかし|ただし|前|後ろ|昔|今|次|夢|花|鳥)$/, cache = new Map();
+
+// all：なし＝短い終わりを前の行にまとめる　1＝折ってもよい所をすべて　2＝単語の継ぎ目も（「貸出｜カウンター」。枠に入らない時の控え）
+function breaks(t, all) {
+  const key = (all | 0) + t; if (cache.has(key)) return cache.get(key);
+  const st = new Set(), W = [];
+  if (SEG) for (const s of SEG.segment(t)) { st.add(s.index); W.push([s.index, s.segment]); }
+  const word = i => W.find(w => w[0] === i)?.[1] || '', prev = i => { let r = ''; for (const w of W) { if (w[0] >= i) break; r = w[1]; } return r; };
+  const out = [], no = new Set(); for (const m of t.matchAll(WHOLE)) for (let i = 1; i < m[0].length; i++) no.add(m.index + i);
+  for (let i = 1; i < t.length; i++) {
+    const a = t[i - 1], b = t[i], h = t.slice(0, i); let ok = false;
+    if (/\s/.test(b)) continue;
+    if (/\s/.test(a)) ok = true;
+    else if (OPEN.test(a)) ok = false;
+    else if (DASH.test(b) && !DASH.test(a)) ok = STOP.test(a) || CLOSE.test(a); // 「……」は、文の頭なら次の文につける
+    else if (NOHEAD.test(b)) ok = false;
+    else if (DASH.test(a)) { const k = h.replace(/[…―—‥]+$/, '').slice(-1); ok = !!k && !STOP.test(k) && !OPEN.test(k) && !CLOSE.test(k); }
+    else if (STOP.test(a) && /[0-9]/.test(b) && /[0-9]/.test(t[i - 2] || '')) ok = false; // 「1、2、3」は割らない
+    else if (STOP.test(a)) ok = !(b === 'と' && FUNC.has(word(i) || 'と') && !/^と(て|く|き|な|こ|も|り|う|お|び|ん|ど)/.test(t.slice(i)));
+    else if (OPEN.test(b)) ok = true;
+    else if (CLOSE.test(a)) ok = !HIRA.test(b);
+    else if (a === '・') ok = true;
+    else if (NUM.test(a) || (SEG && !st.has(i))) ok = false;
+    else {
+      const w = word(i), p = prev(i), pp = h.slice(-6);
+      if (/^[おご御]$/.test(p)) ok = false;
+      else if (HIRA.test(b)) {
+        const hon = /^[おご]$/.test(b) && KANJI.test(t[i + 1] || '');
+        if (FUNC.has(w)) ok = false;
+        else if (/[てで]$/.test(p) && AUX.test(t.slice(i))) ok = false;
+        else ok = HIRA.test(a) && (PART.test(p) || (hon && !STEM.test(pp)));
+      } else if (HIRA.test(a)) ok = !FUNC.has(w) || PART.test(p) ? !STEM.test(pp) || KEEP.test(p) || PART.test(p) && p.length < 3 && !KANJI.test(p) : false;
+    }
+    if (!ok && all === 2 && SEG && st.has(i) && !NOHEAD.test(b) && !OPEN.test(a) && !NUM.test(a) && !/\s/.test(a) && !FUNC.has(word(i)) && (KANJI.test(a) && (KATA.test(b) || HIRA.test(b) && word(i).length > 2 || KANJI.test(b) && prev(i).length > 1 && word(i).length > 1) || KATA.test(a) && !HIRA.test(b))) ok = true;
+    if (ok && !no.has(i) && !(HIRA.test(a) && i - (out[out.length - 1] || 0) < 2) && !(HIRA.test(a) && /[\s「『（]/.test(t[i - 2] || ' '))) out.push(i);
+  }
+  if (all) for (const m of t.matchAll(/レコード(?=プレーヤー)|本に(?=はさ)/g)) if (!out.includes(m.index + m[0].length)) { out.push(m.index + m[0].length); out.sort((a, b) => a - b); } // 長いカタカナの名前は、言葉の継ぎ目でなら折ってよい
+  // 最後の行が2、3字だけにならないように、短い終わりは前とまとめる
+  const last = out[out.length - 1], before = out[out.length - 2] || 0;
+  if (!all && last && t.length - last <= 4 && t.length - before <= 12) out.pop();
+  if (cache.size > 3000) cache.clear();
+  cache.set(key, out); return out;
+}
+
+  return (t) => breaks(t);
+  })();
+  </script>
+
+  <script>
+  // このファイルは src/DECEM.src.html から作る（node src/compile.mjs src/DECEM.src.html DECEM.html）。直すときは src を直す
+  (() => {
+var _extends = Object.assign || function (target) { for (var i = 1; i < arguments.length; i++) { var source = arguments[i]; for (var key in source) { if (Object.prototype.hasOwnProperty.call(source, key)) { target[key] = source[key]; } } } return target; };
+
+const { useState, useEffect, useRef, useCallback, Fragment } = React;
+
+// --- 定数定義 ---
+const CARD_INFO = {
+  1: { rank: 1, name: '少年', effect: '革命', count: 2, tint: '#a92f39', text: '場で1枚目は何も起きない。2枚目は、誰が出しても公開処刑。' },
+  2: { rank: 2, name: '兵士', effect: '捜査', count: 2, tint: '#7b6f5c', text: '相手の数字を言い当てれば、脱落させる。' },
+  3: { rank: 3, name: '占師', effect: '透視', count: 2, tint: '#8a3da4', text: '相手の手札を見る。' },
+  4: { rank: 4, name: '乙女', effect: '守護', count: 2, tint: '#b84d77', text: '次の自分の手番まで、相手の効果を受けない。' },
+  5: { rank: 5, name: '死神', effect: '疫病', count: 2, tint: '#5a3f7a', text: '相手に1枚引かせ、裏向きのまま1枚を選んで捨てさせる。' },
+  6: { rank: 6, name: '貴族', effect: '対決', count: 2, tint: '#2f56a8', text: '手札を比べ、小さいほうが脱落。同じなら相打ち。' },
+  7: { rank: 7, name: '賢者', effect: '選択', count: 2, tint: '#277a5b', text: '次の手番は3枚引いて、1枚を選ぶ。' },
+  8: { rank: 8, name: '精霊', effect: '交換', count: 2, tint: '#1f8496', text: '相手と手札を交換する。' },
+  9: { rank: 9, name: '皇帝', effect: '公開処刑', count: 1, tint: '#a9741c', text: '相手に1枚引かせ、2枚とも見て1枚を捨てさせる。英雄は転生できない。' },
+  10: { rank: 10, name: '英雄', effect: '潜伏・転生', count: 1, tint: '#7f8cab', text: '自分では出せない。捨てさせられると転生札で復活する（皇帝を除く）。' }
+};
+const RANKS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// claude.ai のアーティファクトで開いたときは、AIの相手を Claude が担当する（閲覧者の利用枠を使う。鍵は不要）
+const hasClaude = !!(window.claude && window.claude.use);
+const askClaude = async prompt => {
+  const sample = await window.claude.use('sample');
+  if (!sample) throw new Error('Claude unavailable');
+  const stop = new AbortController(),
+        timer = setTimeout(() => stop.abort(), 30000);
+  try {
+    return await sample.json(prompt, { signal: stop.signal, cache: false });
+  } finally {
+    clearTimeout(timer);
+  }
+};
+const CPU_LEVELS = [['beginner', '初級', '気ままに打つ'], ['intermediate', '中級', '手堅く打つ'], ['advanced', '上級', '見た札を覚えて攻める'], ['ai', 'AI', 'Geminiが札を選ぶ（APIキーが必要）']];
+
+// 相手の顔ぶれと、ひと言
+const FOES = [{ name: 'ミラ', voice: 'mira' }, { name: 'ガルド', voice: 'gard' }, { name: 'ノア', voice: 'noa' }, { name: 'セラ', voice: 'sera' }];
+const FOE_LINES = {
+  mira: { lose: ['えっ、うそ！', 'やられたー'], win: ['もらい！', 'ふふん'], hit: ['当たり！', '顔に出てたよ'], dodge: ['はずれ〜', '残念でした'], guard: ['効かないよ'], revive: ['ただいま！'], crown: ['覚悟してね'] },
+  gard: { lose: ['見事だ', 'ここまでか'], win: ['勝負あり', '甘いな'], hit: ['見切った'], dodge: ['狙いが甘い'], guard: ['通さん'], revive: ['まだ終わらん'], crown: ['裁きを下す'] },
+  noa: { lose: ['計算外だ…', 'そう来るか'], win: ['読みどおり', '当然だね'], hit: ['やはりね'], dodge: ['違うよ', '読み違いだ'], guard: ['織り込み済み'], revive: ['想定内さ'], crown: ['見せてもらおう'] },
+  sera: { lose: ['あら…', '残念'], win: ['ごめんなさいね', 'ふふ'], hit: ['見えていたわ'], dodge: ['惜しいわね'], guard: ['届かないわ'], revive: ['戻ってきたわ'], crown: ['さあ、見せて'] }
+};
+
+// 伏せた札が、ひと呼吸おいて表になる
+const Flip = ({ delay = .7, children }) => React.createElement(
+  'div',
+  { className: 'flip', style: { '--d': `${delay}s` } },
+  React.createElement(
+    'div',
+    { className: 'front' },
+    children
+  ),
+  React.createElement(
+    'div',
+    { className: 'rear' },
+    React.createElement(Card, { hidden: true })
+  )
+);
+
+const loadRecord = () => {
+  try {
+    const r = JSON.parse(localStorage.getItem('decem_record'));if (r && typeof r.w === 'number') return r;
+  } catch (e) {}
+  return { w: 0, l: 0, d: 0, streak: 0, best: 0 };
+};
+
+// 文は文節の切れ目だけで折り返す
+// 日本語の名前の後ろの空白は詰める（「あなた は」→「あなたは」）
+const J = text => String(text || '').replace(/([ぁ-ん一-龠ァ-ヶ]) (?=[はがのをとにで])/g, '$1').split('\n').map((line, i) => {
+  const out = [];let from = 0;
+  window.jpBreaks(line).forEach((at, k) => {
+    out.push(line.slice(from, at));out.push(React.createElement('wbr', { key: k }));from = at;
+  });
+  out.push(line.slice(from));
+  return React.createElement(
+    Fragment,
+    { key: i },
+    i > 0 && React.createElement('br', null),
+    out
+  );
+});
+
+// --- SVGアイコン ---
+const ICONS = {
+  1: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'M14.5 17.5L3 6V3h3l11.5 11.5L14.5 17.5z' }),
+    React.createElement('path', { d: 'M13 19l6-6 2 2-6 6-2-2z' })
+  ),
+  2: React.createElement(
+    'g',
+    null,
+    React.createElement('circle', { cx: '11', cy: '11', r: '8' }),
+    React.createElement('path', { d: 'm21 21-4.3-4.3' })
+  ),
+  3: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' }),
+    React.createElement('circle', { cx: '12', cy: '12', r: '3' })
+  ),
+  4: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' })
+  ),
+  5: React.createElement(
+    'g',
+    null,
+    React.createElement('circle', { cx: '9', cy: '12', r: '1' }),
+    React.createElement('circle', { cx: '15', cy: '12', r: '1' }),
+    React.createElement('path', { d: 'M8 20v2h8v-2' }),
+    React.createElement('path', { d: 'm12.5 17-.5-1-.5 1h1z' }),
+    React.createElement('path', { d: 'M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20' })
+  ),
+  6: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'm16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z' }),
+    React.createElement('path', { d: 'm2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z' }),
+    React.createElement('path', { d: 'M7 21h10' }),
+    React.createElement('path', { d: 'M12 3v18' }),
+    React.createElement('path', { d: 'M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2' })
+  ),
+  7: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20' })
+  ),
+  8: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }),
+    React.createElement('path', { d: 'M3 3v5h5' })
+  ),
+  9: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'm2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14' })
+  ),
+  10: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'm12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z' })
+  ),
+  shield: React.createElement('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' }),
+  eye: React.createElement(
+    'g',
+    null,
+    React.createElement('path', { d: 'M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z' }),
+    React.createElement('circle', { cx: '12', cy: '12', r: '3' })
+  )
+};
+const Icon = ({ name, className }) => React.createElement(
+  'svg',
+  { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: '1.5', strokeLinecap: 'round', strokeLinejoin: 'round', className: className, 'aria-hidden': 'true' },
+  ICONS[name]
+);
+const Sigil = () => React.createElement(
+  'svg',
+  { className: 'sigil', viewBox: '0 0 100 100', fill: 'none', stroke: 'currentColor', strokeWidth: '1.6', 'aria-hidden': 'true' },
+  React.createElement('circle', { cx: '50', cy: '50', r: '44' }),
+  React.createElement('circle', { cx: '50', cy: '50', r: '36', strokeWidth: '.8' }),
+  React.createElement('path', { d: 'M50 8 62 38 92 50 62 62 50 92 38 62 8 50 38 38Z' }),
+  React.createElement('path', { d: 'M28 28 72 72M72 28 28 72', strokeWidth: '1' }),
+  React.createElement('circle', { cx: '50', cy: '50', r: '9', fill: 'currentColor', fillOpacity: '.25' })
+);
+
+// 挿絵は img/ に置く。無ければ隠して、紋章の絵柄で表示する
+const missingArt = new Set();
+const Art = ({ file, className = 'art' }) => missingArt.has(file) ? null : React.createElement('img', { className: className, src: `img/${file}.webp`, alt: '', draggable: 'false', onError: e => {
+    missingArt.add(file);e.target.style.display = 'none';
+  } });
+
+const Card = ({ rank, hidden, className = '', onClick, seen, style, label }) => {
+  const act = onClick ? { role: 'button', tabIndex: 0, onClick, onKeyDown: e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();onClick(e);
+      }
+    } } : {};
+  if (hidden || !rank) {
+    return React.createElement(
+      'div',
+      _extends({ className: `card back ${onClick ? 'tap' : ''} ${className}`, style: style, 'aria-label': label || '裏向きの札' }, act),
+      React.createElement(Sigil, null),
+      React.createElement(Art, { file: 'back' })
+    );
+  }
+  const info = CARD_INFO[rank];
+  return React.createElement(
+    'div',
+    _extends({ className: `card ${onClick ? 'tap' : ''} ${className}`, style: { '--tint': info.tint, ...style }, 'aria-label': label || `${rank} ${info.name}` }, act),
+    React.createElement(Icon, { name: rank, className: 'emblem' }),
+    React.createElement(Art, { key: rank, file: `c${rank}` }),
+    React.createElement('div', { className: 'shade' }),
+    React.createElement(
+      'span',
+      { className: 'rk' },
+      rank
+    ),
+    React.createElement(
+      'span',
+      { className: 'nm' },
+      info.name
+    ),
+    seen && React.createElement(
+      'span',
+      { className: 'seen', title: '\u4E2D\u8EAB\u3092\u77E5\u3063\u3066\u3044\u308B\u672D' },
+      React.createElement(Icon, { name: 'eye' })
+    )
+  );
+};
+
+const Chips = ({ discards, mine }) => React.createElement(
+  'div',
+  { className: `chips ${discards.length ? 'some' : ''}` },
+  discards.map((d, i) => d.isHidden && !mine ? React.createElement(
+    'span',
+    { key: i, className: 'chip hid', title: '\u88CF\u5411\u304D\u306E\u6368\u3066\u672D' },
+    '?'
+  ) : React.createElement(
+    'span',
+    { key: i, className: `chip ${d.isHidden ? 'mine' : ''}`, style: { '--tint': CARD_INFO[d.card.rank].tint }, title: CARD_INFO[d.card.rank].name + (d.isHidden ? '（裏向き）' : '') },
+    d.card.rank,
+    React.createElement(
+      'small',
+      null,
+      CARD_INFO[d.card.rank].name
+    )
+  ))
+);
+
+const Backdrop = ({ title }) => React.createElement(
+  'div',
+  { className: `backdrop ${title ? 'title' : ''}`, 'aria-hidden': 'true' },
+  React.createElement(Art, { file: 'bg', className: '' }),
+  Array.from({ length: 14 }, (_, i) => React.createElement('i', { key: i, className: 'ember', style: { left: `${(i * 37 + 11) % 100}%`, animationDuration: `${11 + i * 7 % 13}s`, animationDelay: `${-(i * 5) % 19}s` } }))
+);
+
+const Window = ({ title, onClose, children }) => React.createElement(
+  'div',
+  { className: 'veil', onClick: e => {
+      if (e.target === e.currentTarget) onClose();
+    } },
+  React.createElement(
+    'div',
+    { className: 'win', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+    React.createElement(
+      'h2',
+      null,
+      title
+    ),
+    React.createElement(
+      'button',
+      { className: 'x', onClick: onClose, 'aria-label': '\u9589\u3058\u308B' },
+      '\u2715'
+    ),
+    React.createElement(
+      'div',
+      { className: 'body' },
+      children
+    )
+  )
+);
+
+const HowTo = () => React.createElement(
+  'ul',
+  { className: 'howto' },
+  React.createElement(
+    'li',
+    null,
+    J('手番は、1枚引いて、2枚のうち1枚を出す。')
+  ),
+  React.createElement(
+    'li',
+    null,
+    J('最後の一人になれば勝ち。')
+  ),
+  React.createElement(
+    'li',
+    null,
+    J('山札が尽きたら、手札の数字が大きい人の勝ち。')
+  ),
+  React.createElement(
+    'li',
+    { className: 'sub' },
+    J('目の印は中身を知っている札。盾は守護中。転生札は英雄の復活用。')
+  )
+);
+
+const CardList = ({ left }) => React.createElement(
+  'div',
+  { className: 'list' },
+  React.createElement(HowTo, null),
+  RANKS.map(r => React.createElement(
+    'div',
+    { className: 'item', key: r },
+    React.createElement(Card, { rank: r }),
+    React.createElement(
+      'div',
+      null,
+      React.createElement(
+        'b',
+        null,
+        CARD_INFO[r].name
+      ),
+      React.createElement(
+        'span',
+        { className: 'note' },
+        CARD_INFO[r].effect
+      ),
+      React.createElement(
+        'p',
+        null,
+        J(CARD_INFO[r].text)
+      )
+    ),
+    React.createElement(
+      'div',
+      { className: 'num' },
+      React.createElement(
+        'strong',
+        null,
+        left ? left(r) : CARD_INFO[r].count
+      ),
+      left ? '未公開' : '枚'
+    )
+  ))
+);
+
+let audio = null;
+const unlockAudio = () => {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  try {
+    if (!audio) audio = new AC();if (audio.state === 'suspended') audio.resume();
+  } catch (e) {}
+};
+window.addEventListener('pointerdown', unlockAudio, true);
+window.addEventListener('keydown', unlockAudio, true);
+const tone = (freq, at, dur, type = 'sine', vol = .2, to) => {
+  const t = audio.currentTime + at,
+        o = audio.createOscillator(),
+        g = audio.createGain();
+  o.type = type;o.frequency.setValueAtTime(freq, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.setValueAtTime(.0001, t);g.gain.exponentialRampToValueAtTime(vol, t + .02);g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t + dur + .05);
+};
+const noise = (at, dur, vol, freq, to) => {
+  const t = audio.currentTime + at,
+        n = Math.ceil(audio.sampleRate * dur),
+        buf = audio.createBuffer(1, n, audio.sampleRate),
+        d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const src = audio.createBufferSource(),
+        f = audio.createBiquadFilter(),
+        g = audio.createGain();
+  src.buffer = buf;f.type = 'bandpass';f.frequency.setValueAtTime(freq, t);
+  if (to) f.frequency.exponentialRampToValueAtTime(to, t + dur);
+  g.gain.value = vol;src.connect(f);f.connect(g);g.connect(audio.destination);src.start(t);
+};
+const SOUNDS = {
+  place: () => {
+    noise(0, .09, .5, 2200, 900);tone(180, 0, .09, 'triangle', .12, 90);
+  },
+  cut: () => {
+    tone(587, .05, .5, 'sine', .12);tone(880, .12, .6, 'sine', .09);
+  },
+  revolution: () => {
+    tone(90, 0, 1.1, 'sawtooth', .22, 40);noise(0, .7, .5, 300, 80);[0, .3, .6].forEach(a => tone(220, a, .22, 'square', .08));
+  },
+  execute: () => {
+    tone(70, 0, .8, 'sine', .25, 50);noise(.75, .3, .8, 6000, 600);tone(60, 1.0, .5, 'sine', .4, 35);
+  },
+  rebirth: () => {
+    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .15 + i * .11, .8, 'triangle', .11));
+  },
+  out: () => {
+    tone(160, 0, .5, 'triangle', .25, 55);noise(0, .2, .3, 400, 100);
+  },
+  win: () => {
+    [523, 659, 784].forEach((f, i) => tone(f, i * .13, .35, 'triangle', .16));[1047, 784, 659].forEach(f => tone(f, .42, 1.1, 'triangle', .1));
+  },
+  lose: () => {
+    [392, 330, 262].forEach((f, i) => tone(f, i * .22, .7, 'triangle', .14));
+  }
+};
+const sfx = (name, on) => {
+  if (!on || !audio || audio.state !== 'running') return;try {
+    SOUNDS[name]();
+  } catch (e) {}
+};
+
+const logTint = l => {
+  if (!l.startsWith('▶')) return undefined;const r = RANKS.find(n => l.endsWith(CARD_INFO[n].name));return r ? { borderLeft: `.3rem solid ${CARD_INFO[r].tint}`, paddingLeft: '.4rem' } : undefined;
+};
+const logClass = l => l.startsWith('▶') ? 'act' : /脱落|決着|勝ち|革命|転生|的中|引き分け/.test(l) ? 'big' : '';
+const Logs = ({ logs, boxRef }) => React.createElement(
+  'div',
+  { className: 'logs', ref: boxRef },
+  logs.map((l, i) => React.createElement(
+    'div',
+    { key: i, className: logClass(l), style: logTint(l) },
+    J(l)
+  ))
+);
+
+const EffectOverlay = ({ effect, onComplete }) => {
+  useEffect(() => {
+    if (!effect) return;
+    const t = setTimeout(onComplete, [1, 9, 10].includes(effect.rank) ? 2000 : 1400);
+    return () => clearTimeout(t);
+  }, [effect && effect.id, onComplete]);
+  if (!effect) return null;
+  const info = CARD_INFO[effect.rank];
+  return React.createElement(
+    'div',
+    { className: `fx k${effect.rank} ${[1, 9, 10].includes(effect.rank) ? 'big' : ''}`, key: effect.id, style: { '--tint': info.tint }, 'aria-hidden': 'true' },
+    React.createElement(Card, { rank: effect.rank, className: 'cutin' }),
+    React.createElement(
+      'div',
+      { className: 'band' },
+      React.createElement(
+        'b',
+        null,
+        effect.rank === 1 ? '革命' : effect.rank === 10 ? '転生' : info.effect
+      ),
+      React.createElement(
+        'span',
+        null,
+        info.name
+      )
+    )
+  );
+};
+
+// 場に出た札と、その結果
+const Board = ({ board, myName, seenRank }) => {
+  const d = board && board.details || {};
+  const side = (name, cards, cls) => React.createElement(
+    'div',
+    { className: `side ${cls || ''}` },
+    React.createElement(
+      'span',
+      { className: 'tag' },
+      name
+    ),
+    React.createElement(
+      'div',
+      { className: 'cards' },
+      cards
+    )
+  );
+  let left,
+      mark = null,
+      right = null;
+  if (d.type === 'battle') {
+    const win = d.result === 'source',
+          lose = d.result === 'target';
+    const duelCard = (rank, visible, cls) => visible ? React.createElement(
+      Flip,
+      null,
+      React.createElement(Card, { rank: rank, className: cls })
+    ) : React.createElement(Card, { hidden: true, className: cls });
+    left = side(board.source, duelCard(d.sourceRank, d.sourceVisible, win ? 'won' : 'lost'), 'from-l');
+    mark = React.createElement(
+      'div',
+      { className: 'mark' },
+      'VS',
+      React.createElement(
+        'small',
+        null,
+        d.result === 'draw' ? '相打ち' : '対決'
+      )
+    );
+    right = side(board.target, duelCard(d.targetRank, d.targetVisible, lose ? 'won' : 'lost'), 'from-r');
+  } else if (d.type === 'exchange') {
+    const mine = name => name === myName && d.got ? React.createElement(
+      Flip,
+      { delay: .6 },
+      React.createElement(Card, { rank: d.got })
+    ) : React.createElement(Card, { hidden: true });
+    left = side(board.source, mine(board.source), 'from-r');
+    mark = React.createElement(
+      'div',
+      { className: 'mark' },
+      '\u21C4',
+      React.createElement(
+        'small',
+        null,
+        '\u7CBE\u970A\u306E\u4EA4\u63DB'
+      )
+    );
+    right = side(board.target, mine(board.target), 'from-l');
+  } else {
+    left = board.card ? side(board.source, React.createElement(Card, { rank: board.card.rank }), 'from-l played') : side(board.source, React.createElement(Card, { hidden: true }), 'from-l played');
+    if (board.target) {
+      let cards = React.createElement(Card, { hidden: true });
+      if (d.type === 'emperor_target') cards = d.cards.map((c, i) => React.createElement(
+        Flip,
+        { key: c.id, delay: .6 + i * .35 },
+        React.createElement(Card, { rank: c.rank })
+      ));else if (d.type === 'emperor' && d.discardedRank) cards = React.createElement(Card, { rank: d.discardedRank, className: 'lost' });else if (d.type === 'death' && board.target === myName && d.discardedRank) cards = React.createElement(Card, { rank: d.discardedRank });else if (d.type === 'death_target') cards = [React.createElement(Card, { key: 'a', hidden: true }), React.createElement(Card, { key: 'b', hidden: true })];else if (d.type === 'guess' && d.isHit) cards = React.createElement(
+        Flip,
+        null,
+        React.createElement(Card, { rank: d.number, className: 'lost' })
+      );else if (seenRank) cards = React.createElement(Card, { rank: seenRank, seen: true });
+      right = side(board.target, cards, 'from-r');
+      if (d.type === 'guess') mark = React.createElement(
+        'div',
+        { className: `mark ${d.isHit ? 'hit' : ''}` },
+        d.number,
+        React.createElement(
+          'small',
+          null,
+          d.isHit ? '的中' : '外れ'
+        )
+      );else if (d.type === 'miss') mark = React.createElement(
+        'div',
+        { className: 'mark' },
+        '\u2715',
+        React.createElement(
+          'small',
+          null,
+          '\u7121\u52B9'
+        )
+      );else mark = React.createElement(
+        'div',
+        { className: 'mark' },
+        '\u25B6',
+        React.createElement(
+          'small',
+          null,
+          board.card ? CARD_INFO[board.card.rank].effect : ''
+        )
+      );
+    }
+  }
+  return React.createElement(
+    Fragment,
+    null,
+    React.createElement(
+      'div',
+      { className: `duel ${d.type === 'battle' || d.type === 'guess' ? 'suspense' : ''}` },
+      left,
+      mark,
+      right
+    ),
+    board.resultMessage && React.createElement(
+      'div',
+      { className: 'outcome', key: board.resultMessage },
+      J(board.resultMessage)
+    )
+  );
+};
+
+// --- Gemini API ---
+// モデルは世代交代で廃止されるため、名前の決め打ちに頼らず「使える一覧から選ぶ」を基本にする。
+//   通常環境: 一覧の先頭（安定版 > 新しい世代 > flash > pro > flash-lite）を自動選択。
+//             失敗したら一覧を取り直し、失敗したモデル以外の先頭で1回やり直す。
+//   Canvas  : 一覧に載っていても使わせてもらえるとは限らないため、決め打ちの候補を初期値にする。
+//             失敗したら（403も含む）候補のうち失敗したもの以外に戻して1回やり直す。
+// 一覧が取れないときは決め打ちで動かす。
+
+// Gemini Canvas上（Google管理のiframe内）で開かれているか。blob: URLなので href 全体を見る
+const isGeminiCanvasHost = (() => {
+  try {
+    if (window.self === window.top) return false;
+    return (/\.usercontent\.goog\//.test(location.href)
+    );
+  } catch (e) {
+    return false;
+  }
+})();
+
+const WEB_FIXED_MODEL = 'gemini-3.5-flash';
+// Canvasで使う決め打ちの候補（先頭から試す）。Canvas上の実測:
+//   gemini-3-flash-preview           … Canvas生成コードが使うモデル（2026-12-02確認。動作は未実測）
+//   gemini-2.5-flash-preview-09-2025 … 9月は動いた（廃止の可能性あり。予備）
+//   gemini-3.5-flash                 … 「403 unregistered callers」で裏の認証が効かない（候補に入れない）
+//   モデル一覧（models?key=）         … 取得できない
+// Canvasで使えるモデルが増えたと分かったら、ここに足す
+const CANVAS_FIXED_MODELS = ['gemini-3-flash-preview', 'gemini-2.5-flash-preview-09-2025'];
+const defaultGeminiModel = () => isGeminiCanvasHost ? CANVAS_FIXED_MODELS[0] : WEB_FIXED_MODEL;
+
+const isUsableGeminiModel = m => {
+  const name = (m.name || '').toLowerCase();
+  const displayName = (m.displayName || '').toLowerCase();
+  if (!m.supportedGenerationMethods || !m.supportedGenerationMethods.includes('generateContent')) return false;
+  if (!name.includes('gemini')) return false;
+  if (!name.includes('flash') && !name.includes('pro')) return false;
+  const excludeKeywords = ['tts', 'audio', 'embedding', 'live', 'nano', 'banana', 'image', 'computer-use', 'robotics', 'experimental', 'vision'];
+  return !excludeKeywords.some(keyword => name.includes(keyword) || displayName.includes(keyword));
+};
+
+const parseGeminiModelId = id => {
+  const lower = String(id || '').toLowerCase();
+  const versionMatch = lower.match(/gemini-(\d+(?:\.\d+)?)/);
+  const version = versionMatch ? parseFloat(versionMatch[1]) : 0;
+  const tier = lower.includes('flash-lite') ? 'lite' : lower.includes('flash') ? 'flash' : lower.includes('pro') ? 'pro' : 'other';
+  const stable = !/(preview|exp|latest|\d{2}-\d{4})/.test(lower);
+  return { version, tier, stable };
+};
+
+const TIER_ORDER = { flash: 3, pro: 2, lite: 1, other: 0 };
+const compareGeminiModelIds = (a, b) => {
+  const pa = parseGeminiModelId(a),
+        pb = parseGeminiModelId(b);
+  if (pa.stable !== pb.stable) return pa.stable ? -1 : 1;
+  if (pa.version !== pb.version) return pb.version - pa.version;
+  return TIER_ORDER[pb.tier] - TIER_ORDER[pa.tier];
+};
+
+// 通常環境は鍵をヘッダで渡す（URLに鍵を載せない）。Canvasは鍵なしの ?key= で送ると裏で認証される
+const geminiRequest = (path, apiKey) => isGeminiCanvasHost ? { url: `https://generativelanguage.googleapis.com/v1beta/${path}?key=`, headers: {} } : { url: `https://generativelanguage.googleapis.com/v1beta/${path}`, headers: { 'x-goog-api-key': apiKey } };
+
+// 使えるモデルの一覧（選ぶ順に並べたID）。取れなければ null
+const fetchGeminiModelList = async apiKey => {
+  if (!isGeminiCanvasHost && !apiKey) return null;
+  try {
+    const { url, headers } = geminiRequest('models', apiKey);
+    const res = await fetch(url, { headers });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const ids = (data.models || []).filter(isUsableGeminiModel).map(m => m.name.replace('models/', '')).sort(compareGeminiModelIds);
+    return ids.length > 0 ? ids : null;
+  } catch (e) {
+    return null;
+  }
+};
+
+// 指定モデルが使えなかったときの代わり。失敗したモデルは候補から外す
+const findReplacementGeminiModel = async (failedModel, apiKey) => {
+  if (isGeminiCanvasHost) return CANVAS_FIXED_MODELS.find(id => id !== failedModel) || null;
+  const ids = await fetchGeminiModelList(apiKey);
+  const candidates = (ids || [WEB_FIXED_MODEL]).filter(id => id !== failedModel);
+  return candidates[0] || null;
+};
+
+// onModelSwitch(新モデル): 代わりのモデルで成功したときに呼ぶ（ログ表示と以降の手番での使用のため）
+const callGeminiAI = async (prompt, schema, userApiKey, model, onModelSwitch) => {
+  const apiKey = userApiKey && userApiKey.trim() !== "" ? userApiKey.trim() : "";
+  const payload = {
+    contents: [{ parts: [{ text: prompt }] }],
+    generationConfig: { responseMimeType: "application/json", responseSchema: schema }
+  };
+  let activeModel = model || defaultGeminiModel();
+  let replaced = false;
+
+  for (let i = 0; i < 2; i++) {
+    const { url, headers } = geminiRequest(`models/${activeModel}:generateContent`, apiKey);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...headers },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      if (!res.ok) {
+        let message = '';
+        try {
+          message = ((await res.json()).error || {}).message || '';
+        } catch (err) {}
+        // モデルが消えた／使わせてもらえない。Canvasは許可外のモデルを403で返すことがあるので含める
+        const modelUnavailable = res.status === 404 || res.status === 400 && /not found|is not supported|unknown model/i.test(message) || isGeminiCanvasHost && res.status === 403;
+        if (modelUnavailable && !replaced) {
+          const replacement = await findReplacementGeminiModel(activeModel, apiKey);
+          if (replacement) {
+            console.warn(`Geminiモデル ${activeModel} が使えないため ${replacement} に切り替えます`);
+            activeModel = replacement;
+            replaced = true;
+            i--; // 差し替え後の送信は再試行回数に数えない
+            continue;
+          }
+        }
+        const error = new Error(`HTTP error! status: ${res.status}${message ? ` ${message}` : ''}`);
+        error.status = res.status;
+        throw error;
+      }
+      if (replaced && onModelSwitch) onModelSwitch(activeModel);
+      const data = await res.json();
+      let text = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (text) {
+        const jsonMatch = text.match(/\{[\s\S]*\}/);
+        if (jsonMatch) return JSON.parse(jsonMatch[0]);
+        return JSON.parse(text);
+      }
+    } catch (e) {
+      if (i === 1 || e.status && e.status < 500) throw e;
+      await new Promise(r => setTimeout(r, 800));
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+};
+
+const shuffleCards = cards => {
+  const shuffled = [...cards];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+};
+
+// --- 友だちと対戦（端末どうしを PeerJS で直接つなぐ） ---
+// 進行はすべてホストの端末で行い、参加者には「その人に見えてよい情報」だけを送る。参加者は操作だけを送り返す
+const NET_PAGES_URL = 'https://mmluy11714-glitch.github.io/decem/';
+const NET_PREFIX = 'decem-room-';
+const NET_PROTO = 1; // 送り合う中身の形を変えたら1つ上げる（版の違う端末は入れない）
+const NET_MAX = 4;
+const NET_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 見間違えやすい 0/O・1/I/L を除く
+const netRandom = n => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b => NET_CHARS[b % NET_CHARS.length]).join('');
+const netRoomCode = text => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+const netUrl = room => (location.protocol.indexOf('http') === 0 ? location.origin + location.pathname : NET_PAGES_URL) + '?room=' + room;
+const netUniqueName = (name, used) => {
+  const base = String(name || '').trim().slice(0, 10) || '参加者';
+  let out = base;for (let i = 2; used.indexOf(out) >= 0; i++) out = base.slice(0, 8) + i;
+  return out;
+};
+const netScript = src => new Promise((ok, ng) => {
+  const el = document.createElement('script');el.src = src;el.onload = ok;el.onerror = ng;document.head.appendChild(el);
+});
+const netLoadPeer = () => window.Peer ? Promise.resolve() : netScript('lib/peerjs.min.js').catch(() => netScript('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'));
+const NET_ALIVE = window.__netAlive || 15000; // これだけ便りがなければ切れたとみなす
+
+// on: { change, view, act, away, back, closed }
+const canOnline = !hasClaude && !isGeminiCanvasHost && !!window.RTCPeerConnection;
+const createNet = on => {
+  const N = { role: null, room: '', status: '', error: '', members: [], cpu: 0, playing: false, connected: false };
+  let peer = null,
+      conn = null,
+      retry = 0,
+      beat = 0,
+      lastSeen = 0,
+      token = '',
+      stopped = false,
+      name = '';
+  const say = status => {
+    N.status = status;on.change();
+  };
+
+  // ホスト
+  const sendTo = (m, obj) => {
+    if (m.ep && m.ep.open) try {
+      m.ep.send(obj);
+    } catch (e) {}
+  };
+  N.sendLobby = () => {
+    N.members.forEach(m => {
+      if (!m.self) sendTo(m, { t: 'lobby', cpu: N.cpu, playing: N.playing, members: N.members.map(o => ({ name: o.name, online: o.online, host: !!o.self, you: o === m })) });
+    });
+    on.change();
+  };
+  N.sendView = (m, view) => {
+    const text = JSON.stringify(view);
+    if (m.sent === text) return;
+    if (m.ep && m.ep.open) {
+      sendTo(m, { t: 'view', view });m.sent = text;
+    }
+  };
+  const leave = (m, c, bye) => {
+    if (!m || m.ep !== c) return;
+    m.online = false;m.ep = null;m.sent = '';
+    if (bye || !N.playing) N.members = N.members.filter(o => o !== m);
+    on.away(m, bye);N.sendLobby();
+  };
+  const enter = (msg, c) => {
+    const refuse = why => {
+      c.send({ t: 'refuse', why });setTimeout(() => c.close(), 500);return null;
+    };
+    if (msg.v !== NET_PROTO) return refuse('ゲームの版が違います。ページを読み込み直してください');
+    let m = N.members.find(o => !o.self && msg.token && o.token === msg.token);
+    if (!m) {
+      if (N.members.length >= NET_MAX) return refuse('部屋がいっぱいです');
+      m = { token: netRandom(16), name: netUniqueName(msg.name, N.members.map(o => o.name)) };
+      N.members.push(m);
+    }
+    const old = m.ep;m.ep = c;m.online = true;m.last = Date.now();m.sent = '';
+    if (old && old !== c) old.close();
+    c.send({ t: 'welcome', token: m.token });
+    on.back(m);N.sendLobby();
+    return m;
+  };
+  const accept = c => {
+    let m = null;
+    c.on('data', msg => {
+      if (!msg || typeof msg !== 'object') return;
+      if (!m) {
+        if (msg.t === 'hello') m = enter(msg, c);return;
+      }
+      if (m.ep !== c) return;
+      m.last = Date.now();
+      if (msg.t === 'ping') sendTo(m, { t: 'pong' });else if (msg.t === 'bye') leave(m, c, true);else if (msg.t === 'act') on.act(m, String(msg.type), msg.payload && typeof msg.payload === 'object' ? msg.payload : {});
+    });
+    c.on('close', () => leave(m, c));c.on('error', () => leave(m, c));
+  };
+  const keepPeer = p => p.on('disconnected', () => {
+    if (!stopped && !p.destroyed) setTimeout(() => {
+      if (!stopped && !p.destroyed && p.disconnected) p.reconnect();
+    }, 1500);
+  });
+  const wake = () => {
+    if (!document.hidden && peer && !peer.destroyed && peer.disconnected && !stopped) peer.reconnect();
+  };
+  document.addEventListener('visibilitychange', wake);
+
+  N.host = async myName => {
+    N.role = 'host';N.room = netRandom(6);
+    N.members = [{ self: true, token: 'host', name: netUniqueName(myName, []), online: true }];
+    say('部屋を開いています…');
+    try {
+      await netLoadPeer();
+    } catch (e) {
+      say('通信の部品を読み込めません。接続を確かめてください');return;
+    }
+    const open = () => {
+      if (stopped) return;
+      const p = peer = new window.Peer(NET_PREFIX + N.room.toLowerCase(), { debug: 0 });
+      p.on('open', () => {
+        N.connected = true;say('');
+      });
+      p.on('connection', accept);keepPeer(p);
+      p.on('error', e => {
+        if (stopped || peer !== p) return;
+        if (e.type === 'unavailable-id' && !N.connected) {
+          N.room = netRandom(6);p.destroy();open();return;
+        }
+        // 参加者とつながったままなら、部屋は壊さずに受付だけ直す
+        if (['network', 'server-error', 'socket-error', 'socket-closed'].indexOf(e.type) >= 0) {
+          if (N.connected) return;
+          say('仲介サーバーにつながりません。つなぎ直しています…');p.destroy();clearTimeout(retry);retry = setTimeout(open, 4000);
+        }
+      });
+    };
+    open();
+    beat = setInterval(() => {
+      N.members.slice().forEach(m => {
+        if (m.online && !m.self && Date.now() - m.last > NET_ALIVE) {
+          const c = m.ep;leave(m, c);c.close();
+        }
+      });
+    }, 3000);
+  };
+
+  // 参加者
+  const receive = msg => {
+    lastSeen = Date.now();
+    if (msg.t === 'welcome') {
+      token = msg.token;N.connected = true;
+      try {
+        sessionStorage.setItem('decem_room', JSON.stringify({ room: N.room, token, name }));
+      } catch (e) {}
+      say('');
+    } else if (msg.t === 'refuse') {
+      N.stop();N.error = String(msg.why);on.closed();
+    } else if (msg.t === 'lobby') {
+      N.members = msg.members;N.cpu = msg.cpu;N.playing = msg.playing;on.change();if (!msg.playing) on.lobby();
+    } else if (msg.t === 'view') on.view(msg.view);else if (msg.t === 'end') {
+      N.stop();N.error = 'ホストが部屋を閉じました';on.closed();
+    }
+  };
+  N.join = async (room, myName) => {
+    N.role = 'guest';N.room = room;name = myName;
+    try {
+      const s = JSON.parse(sessionStorage.getItem('decem_room'));if (s && s.room === room) token = s.token;
+    } catch (e) {}
+    say('部屋を探しています…');
+    try {
+      await netLoadPeer();
+    } catch (e) {
+      say('通信の部品を読み込めません。接続を確かめてください');return;
+    }
+    const again = (fn, ms) => {
+      clearTimeout(retry);if (!stopped) retry = setTimeout(fn, ms);
+    };
+    const dial = () => {
+      if (stopped) return;
+      if (!peer || peer.destroyed || peer.disconnected) {
+        start();return;
+      }
+      const c = conn = peer.connect(NET_PREFIX + room.toLowerCase(), { reliable: true });
+      const down = () => {
+        if (conn !== c || stopped) return;
+        conn = null;N.connected = false;say('ホストとの接続が切れました。つなぎ直しています…');again(dial, 2000);
+      };
+      lastSeen = Date.now();
+      c.on('open', () => {
+        lastSeen = Date.now();c.send({ t: 'hello', v: NET_PROTO, token, name });
+      });
+      c.on('data', msg => {
+        if (conn === c && msg && typeof msg === 'object') receive(msg);
+      });
+      c.on('close', down);c.on('error', down);c.down = down;
+    };
+    const start = () => {
+      if (stopped) return;
+      if (peer) peer.destroy();
+      const p = peer = new window.Peer({ debug: 0 });
+      p.on('open', () => {
+        if (!conn) dial();
+      });keepPeer(p);
+      p.on('error', e => {
+        if (stopped || peer !== p) return;
+        if (e.type === 'peer-unavailable') {
+          conn = null;say(`部屋 ${room} が見つかりません。探し続けています…`);again(dial, 4000);
+        } else if (!N.connected) {
+          conn = null;say('仲介サーバーにつながりません。つなぎ直しています…');again(start, 4000);
+        }
+      });
+    };
+    start();
+    beat = setInterval(() => {
+      if (!conn) return;
+      if (conn.open) conn.send({ t: 'ping' });
+      if (Date.now() - lastSeen > NET_ALIVE) {
+        const c = conn;c.down();c.close();
+      }
+    }, 4000);
+  };
+  N.act = (type, payload) => {
+    if (conn && conn.open) conn.send({ t: 'act', type, payload });
+  };
+  N.stop = () => {
+    if (stopped) return;
+    stopped = true;clearTimeout(retry);clearInterval(beat);document.removeEventListener('visibilitychange', wake);
+    if (N.role === 'host') N.members.forEach(m => sendTo(m, { t: 'end' }));else {
+      if (conn && conn.open) conn.send({ t: 'bye' });try {
+        sessionStorage.removeItem('decem_room');
+      } catch (e) {}
+    }
+    const p = peer;setTimeout(() => {
+      if (p) p.destroy();
+    }, 400);
+  };
+  return N;
+};
+
+// 参加者から届いた操作が、いまの場面で許されるものか
+const netLegal = (s, playerId, type, payload) => {
+  const p = s.players[s.turnIndex];
+  if (s.gameState !== 'playing' || !p || p.id !== playerId || p.isCpu) return false;
+  if (type === 'DRAW') return s.phase === 'DRAW';
+  if (type === 'PLAY_CARD') return s.phase === 'PLAY' && p.hand.some(c => c.id === payload.cardId && c.rank !== 10);
+  if (type === 'SELECT_TARGET') return s.phase === 'TARGET_SELECTION' && s.players.some(o => o.id === payload.targetId && o.id !== p.id && !o.isOut);
+  if (type === 'SELECT_NUMBER') return s.phase === 'NUMBER_SELECTION' && RANKS.indexOf(payload.number) >= 0;
+  if (type === 'SELECT_CARD') return s.phase === 'CARD_SELECTION' && s.pendingAction.cards.some(c => c.id === payload.cardId);
+  if (type === 'CLOSE_VIEW') return s.phase === 'VIEW_CARD';
+  return false;
+};
+
+// 見る人ごとに中身が違う記録と場。by に、その人だけの中身を持たせてある
+const logFor = (l, id) => typeof l === 'string' ? l : l.by[id] || l.text;
+const boardFor = (board, id) => {
+  if (!board) return null;
+  const { by, ...rest } = board,
+        mine = by && by[id];
+  return mine ? { ...rest, details: { ...rest.details, ...mine.details }, resultMessage: (mine.message || rest.resultMessage) + (mine.message && rest.extra || '') } : rest;
+};
+
+// その人に見えてよい情報だけにした場面
+const netView = (s, id, gameId) => {
+  const me = s.players.find(p => p.id === id);
+  const over = s.phase === 'GAME_END',
+        myTurn = s.players[s.turnIndex].id === id;
+  const pa = s.pendingAction,
+        blind = pa && pa.type === 'DEATH' && s.phase === 'CARD_SELECTION' ? pa.targetId : null;
+  const face = (c, i, owner) => {
+    if (over || owner.id === id) return { id: c.id, rank: c.rank };
+    if (owner.id === blind) return { id: `hidden_${owner.id}_${i}` };
+    return me.knownCards[c.id] !== undefined ? { id: c.id, rank: c.rank } : { id: `hidden_${owner.id}_${i}` };
+  };
+  const known = {};
+  s.players.forEach(p => {
+    if (p.id !== id && p.id !== blind) p.hand.forEach(c => {
+      if (me.knownCards[c.id] !== undefined) known[c.id] = c.rank;
+    });
+  });
+  const old = (d, owner) => ({ isHidden: d.isHidden, isPlayed: d.isPlayed, playerId: d.playerId, card: d.isHidden && owner !== id ? { id: 'x' } : d.card });
+  let pending = null;
+  if (pa) {
+    pending = { type: pa.type, targetId: pa.targetId };
+    if (myTurn && s.phase === 'CARD_SELECTION') pending.cards = pa.type === 'DEATH' ? pa.cards.map(c => ({ id: c.id })) : pa.cards;
+    if (myTurn && s.phase === 'VIEW_CARD') pending.targetCards = pa.targetCards;
+  }
+  const board = boardFor(s.actionBoard, id);
+  if (board && board.details && board.details.type === 'battle') {
+    board.details = { ...board.details, sourceRank: board.details.sourceVisible ? board.details.sourceRank : null, targetRank: board.details.targetVisible ? board.details.targetRank : null };
+  }
+  return {
+    meId: id, gameNo: `${gameId}_${s.gameNo}`, gameState: 'playing', phase: s.phase, turnIndex: s.turnIndex, deck: { length: s.deck.length },
+    reincarnationCard: s.reincarnationCard ? {} : null, discardPile: s.discardPile.map(d => old(d, d.playerId)),
+    logs: s.logs.map(l => logFor(l, id)), pendingAction: pending, winner: s.winner && { id: s.winner.id, name: s.winner.name }, endReason: s.endReason,
+    actionBoard: board, isSkipping: s.isSkipping, say: s.say, fx: (s.fx || []).slice(-6),
+    players: s.players.map(p => ({ id: p.id, name: p.name, isCpu: p.isCpu, human: p.human, isOut: p.isOut, outOrder: p.outOrder, isProtected: p.isProtected, isSage: p.isSage,
+      hand: p.hand.map((c, i) => face(c, i, p)), discarded: p.discarded.map(d => old(d, p.id)), knownCards: p.id === id ? known : {} }))
+  };
+};
+
+// --- メインアプリケーション ---
+const App = () => {
+  const [renderTrigger, setRenderTrigger] = useState(0);
+  const forceRender = useCallback(() => setRenderTrigger(prev => prev + 1), []);
+  const logRef = useRef(null);
+  const resultLogRef = useRef(null);
+  const planRef = useRef(null);
+  const runRef = useRef(0);
+  const netRef = useRef(null); // 部屋（対戦していなければ null）
+  const dispatchRef = useRef(null);
+  const [netPanel, setNetPanel] = useState(() => {
+    const r = canOnline ? netRoomCode(new URLSearchParams(location.search).get('room')) : '';return r ? { room: r } : null;
+  });
+  const [copied, setCopied] = useState(false);
+
+  const freshState = gameNo => ({
+    gameState: 'setting', players: [], turnIndex: 0, deck: [], reincarnationCard: null,
+    discardPile: [], logs: [], phase: 'IDLE', pendingAction: null, winner: null,
+    currentEffect: null, actionBoard: null, isSkipping: false, outCount: 0, aiUnavailable: false,
+    gameNo, timer: null, waitDone: null
+  });
+  const stateRef = useRef(freshState(0));
+
+  const st = stateRef.current;
+  const cpuProcessingRef = useRef(false);
+  const skipRef = useRef(null); // CPUの待ち時間を飛ばす
+  const winRef = useRef(null); // 開いている窓（開いている間は進行を止める）
+  const closeRef = useRef(null);
+  const [win, setWin] = useState(null);
+
+  const [settings, setSettings] = useState({
+    playerName: 'あなた', cpuCount: 3, cpuLevel: 'intermediate', enableAnimation: true, sound: true, geminiApiKey: '', geminiModel: ''
+  });
+  // 設定画面で取得したGeminiモデル一覧（選ぶ順）。null=未取得/取得できない
+  const [geminiModelList, setGeminiModelList] = useState(null);
+  const [geminiModelListStatus, setGeminiModelListStatus] = useState('idle'); // idle | loading | ok | fail
+  // 対局中に使うモデル。代わりのモデルへ切り替えたとき、次の手番からすぐ反映させるため ref で持つ
+  const geminiModelRef = useRef('');
+  useEffect(() => {
+    geminiModelRef.current = settings.geminiModel || defaultGeminiModel();
+  }, [settings.geminiModel]);
+
+  const newNet = () => createNet({
+    change: forceRender,
+    // 参加者：届いた場面をそのまま映す
+    view: view => {
+      const s = stateRef.current,
+            same = s.gameNo === view.gameNo;
+      const seen = same ? s.seenFx : view.fx.length > 1 ? view.fx.map(e => e.id) : [];
+      const next = { ...view, seenFx: view.fx.map(e => e.id), effectQueue: same ? s.effectQueue || [] : [], currentEffect: same ? s.currentEffect : null, timer: null, waitDone: null };
+      if (same && s.gameState === 'result') next.gameState = 'result';
+      if (same && s.gameState === 'setting' && view.phase === 'GAME_END') next.gameState = 'setting';
+      if (settingsRef.current.enableAnimation) view.fx.filter(e => (seen || []).indexOf(e.id) < 0).forEach(e => {
+        if (next.currentEffect) next.effectQueue.push(e);else next.currentEffect = e;
+      });
+      if (!same && winRef.current) closeRef.current();
+      stateRef.current = next;forceRender();
+    },
+    lobby: () => {
+      const s = stateRef.current;if (s.gameState === 'playing' && s.phase !== 'GAME_END') {
+        s.gameState = 'setting';forceRender();
+      }
+    },
+    closed: () => {
+      wipe();setNetPanel({ error: netRef.current ? netRef.current.error : '' });netRef.current = null;forceRender();
+    },
+    // ホスト：参加者の操作・出入り
+    act: (m, type, payload) => {
+      if (m.seat && netLegal(stateRef.current, m.seat, type, payload)) dispatchRef.current(type, payload);
+    },
+    away: (m, bye) => {
+      const take = () => {
+        const p = stateRef.current.players.find(o => o.id === m.seat);if (!m.online && p && !p.isCpu && netRef.current && netRef.current.playing) {
+          p.isCpu = true;stateRef.current.logs.push(`${p.name} は離席。CPUが代わりに打つ`);forceRender();
+        }
+      };
+      clearTimeout(m.timer);if (m.seat) {
+        if (bye) take();else m.timer = setTimeout(take, 8000);
+      }
+    },
+    back: m => {
+      clearTimeout(m.timer);
+      const p = m.seat && stateRef.current.players.find(o => o.id === m.seat);
+      if (p && p.isCpu && netRef.current.playing) {
+        p.isCpu = false;stateRef.current.logs.push(`${p.name} が戻った`);
+      }
+    }
+  });
+  const settingsRef = useRef(settings);settingsRef.current = settings;
+  const online = !!netRef.current,
+        isHost = online && netRef.current.role === 'host',
+        isGuest = online && !isHost;
+  // 部屋に出入りするときは、場面をまっさらにする（前の対局の処理が残っていても、新しい対局に触らせない）
+  const wipe = () => {
+    const s = stateRef.current;clearTimeout(s.timer);s.gameState = 'setting';cpuProcessingRef.current = false;stateRef.current = freshState(Date.now());forceRender();
+  };
+  const leaveRoom = () => {
+    if (netRef.current) netRef.current.stop();netRef.current = null;wipe();setNetPanel(null);try {
+      if (location.search) history.replaceState(null, '', location.pathname);
+    } catch (e) {}
+  };
+  const enterRoom = room => {
+    wipe();const net = netRef.current = newNet();setCopied(false);setNetPanel(null);
+    if (!room && settings.cpuLevel === 'ai') setSetting({ cpuLevel: 'advanced' });
+    const { geminiApiKey, ...safe } = settings;try {
+      localStorage.setItem('decem_settings', JSON.stringify(safe));
+    } catch (e) {}
+    if (room) net.join(room, settings.playerName);else net.host(settings.playerName);
+  };
+  useEffect(() => {
+    const bye = e => {
+      if (netRef.current && netRef.current.role === 'host' && netRef.current.members.length > 1) {
+        e.preventDefault();e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', bye);
+    // 読み込み直した参加者は、そのまま部屋へ戻る
+    try {
+      const r = JSON.parse(sessionStorage.getItem('decem_room'));if (canOnline && r && netPanel && r.room === netPanel.room) {
+        netRef.current = newNet();setNetPanel(null);netRef.current.join(r.room, r.name);
+      }
+    } catch (e) {}
+    return () => window.removeEventListener('beforeunload', bye);
+  }, []);
+  // ホスト：場面が変わるたびに、参加者それぞれの見え方を送る
+  useEffect(() => {
+    const net = netRef.current;
+    if (!net || net.role !== 'host' || !net.playing) return;
+    net.members.forEach(m => {
+      if (!m.self && m.seat && m.online) net.sendView(m, netView(stateRef.current, m.seat, net.room));
+    });
+  });
+
+  useEffect(() => {
+    const saved = localStorage.getItem('decem_settings');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        const { geminiApiKey, ...safeSettings } = parsed;
+        const legacyLevels = { random: 'beginner', rule: 'advanced', gemini: 'ai' };
+        const migratedLevel = legacyLevels[safeSettings.cpuLevel] || safeSettings.cpuLevel;
+        safeSettings.cpuLevel = ['beginner', 'intermediate', 'advanced', 'ai'].includes(migratedLevel) ? migratedLevel : 'intermediate';
+        setSettings(current => ({ ...current, ...safeSettings, geminiApiKey: '' }));
+        localStorage.setItem('decem_settings', JSON.stringify(safeSettings));
+      } catch (e) {}
+    }
+  }, []);
+
+  // 設定画面でAIを選んでいる間、使えるモデル一覧を取りに行く（APIキーの入力中は少し待ってから）
+  const onSettingScreen = !!(st && st.gameState === 'setting');
+  useEffect(() => {
+    if (hasClaude || !onSettingScreen || settings.cpuLevel !== 'ai') return;
+    const apiKey = (settings.geminiApiKey || '').trim();
+    if (!isGeminiCanvasHost && !apiKey) {
+      setGeminiModelList(null);
+      setGeminiModelListStatus('idle');
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setGeminiModelListStatus('loading');
+      const ids = await fetchGeminiModelList(apiKey);
+      if (cancelled) return;
+      setGeminiModelList(ids);
+      setGeminiModelListStatus(ids ? 'ok' : 'fail');
+      setSettings(current => {
+        if (isGeminiCanvasHost) {
+          // Canvasは一覧の先頭を自動では選ばない（使わせてもらえるとは限らない）。決め打ちを初期値にする
+          const options = [...CANVAS_FIXED_MODELS, ...(ids || [])];
+          return options.includes(current.geminiModel) ? current : { ...current, geminiModel: CANVAS_FIXED_MODELS[0] };
+        }
+        if (!ids) return current; // 取れなければ今の指定（空なら決め打ち）のまま
+        return ids.includes(current.geminiModel) ? current : { ...current, geminiModel: ids[0] };
+      });
+    }, isGeminiCanvasHost ? 0 : 600);
+    return () => {
+      cancelled = true;clearTimeout(timer);
+    };
+  }, [onSettingScreen, settings.cpuLevel, settings.geminiApiKey]);
+
+  const clearEffect = useCallback(() => {
+    if (stateRef.current) stateRef.current.currentEffect = (stateRef.current.effectQueue || []).shift() || null;
+    forceRender();
+  }, [forceRender]);
+
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+    if (resultLogRef.current) resultLogRef.current.scrollTop = resultLogRef.current.scrollHeight;
+  }, [st && st.logs ? st.logs.length : 0, renderTrigger, st ? st.gameState : null]);
+
+  // --- ゲームロジック ---
+  const dispatch = useCallback((actionType, payload = {}) => {
+    const s = stateRef.current;
+    if (!s) return;
+    const net = netRef.current;
+    if (net && net.role === 'guest') {
+      if (actionType === 'SHOW_RESULT') s.gameState = 'result';else if (actionType === 'RESTART') s.gameState = 'setting';else net.act(actionType, payload);
+      forceRender();return;
+    }
+
+    try {
+      const addLog = msg => s.logs.push(msg);
+      const playEffect = rank => {
+        if (s.isSkipping) return;const e = { rank, id: Date.now() + Math.random() };if (net) (s.fx = s.fx || []).push(e);if (!settings.enableAnimation) return;if (s.currentEffect) (s.effectQueue = s.effectQueue || []).push(e);else s.currentEffect = e;
+      };
+
+      const say = (player, key) => {
+        if (!player || player.human || s.isSkipping) return;
+        const list = FOE_LINES[player.voice][key];
+        s.say = { ...s.say, [player.id]: { text: list[Math.floor(Math.random() * list.length)], id: Date.now() + Math.random() } };
+      };
+
+      const executeEndTurn = () => {
+        s.pendingAction = null;
+        s.phase = 'IDLE';
+
+        const survivors = s.players.filter(p => !p.isOut);
+
+        if (survivors.length <= 1 || s.deck.length === 0) {
+          s.phase = 'GAME_END';
+          if (survivors.length === 1) {
+            s.winner = survivors[0];
+            s.endReason = `生き残ったのは ${s.winner.name}`;addLog(`決着：${s.winner.name} の勝ち`);
+          } else if (survivors.length === 0) {
+            s.winner = { id: 'draw', name: '引き分け' };
+            s.endReason = '全員が脱落';addLog(`決着：全員脱落で引き分け`);
+          } else if (s.deck.length === 0) {
+            let maxRank = -1;let winners = [];
+            survivors.forEach(p => {
+              const rank = p.hand[0] ? p.hand[0].rank : 0;
+              if (rank > maxRank) {
+                maxRank = rank;winners = [p];
+              } else if (rank === maxRank) {
+                winners.push(p);
+              }
+            });
+            if (winners.length === 1) {
+              s.winner = winners[0];
+              s.endReason = `山札切れ。${winners[0].name} の ${maxRank} が最大`;addLog(`山札切れ：数字が最大の ${winners[0].name} の勝ち`);
+            } else {
+              s.winner = { id: 'draw', name: '引き分け' };
+              s.endReason = `山札切れ。${maxRank} で並んだ`;addLog(`山札切れ：同じ数字で引き分け`);
+            }
+          }
+          forceRender();
+          return;
+        }
+
+        let nextIndex = s.turnIndex;
+        do {
+          nextIndex = (nextIndex + 1) % s.players.length;
+        } while (s.players[nextIndex].isOut);
+        s.turnIndex = nextIndex;
+        s.phase = 'DRAW';
+        if (s.actionBoard) s.actionBoard.old = true;
+        forceRender();
+      };
+
+      const endTurn = (immediate = false) => {
+        if (!s.isSkipping && !immediate) {
+          s.phase = 'WAIT_RESULT';
+          forceRender();
+          const no = s.gameNo;
+          const done = () => {
+            clearTimeout(s.timer);s.waitDone = null;
+            if (s.gameNo === no && s.gameState === 'playing' && s.phase === 'WAIT_RESULT') executeEndTurn();
+          };
+          const tick = () => {
+            if (winRef.current && !net) s.timer = setTimeout(tick, 300);else done();
+          };
+          clearTimeout(s.timer);s.waitDone = done;
+          s.hold = !!(!net && s.pendingAction && s.pendingAction.targetId === 'p_0' && s.players[s.turnIndex].isCpu);
+          if (!s.hold) s.timer = setTimeout(tick, net ? 3200 : settings.enableAnimation ? 2600 : 1200);
+        } else {
+          executeEndTurn();
+        }
+      };
+
+      const resetWaits = () => {
+        clearTimeout(s.timer);s.waitDone = null;s.gameNo++;cpuProcessingRef.current = false;
+      };
+
+      const discardCard = (player, cardIndex, isHidden = false, isPlayed = false) => {
+        if (player.hand.length === 0 || cardIndex < 0 || cardIndex >= player.hand.length) return null;
+        const card = player.hand.splice(cardIndex, 1)[0];
+        player.discarded.push({ card, isHidden });
+        s.discardPile.push({ playerId: player.id, card, isHidden, isPlayed });
+        return card;
+      };
+
+      const killPlayer = player => {
+        player.isOut = true;say(player, 'lose');
+        player.outOrder = ++s.outCount;
+        while (player.hand.length > 0) discardCard(player, 0);
+      };
+
+      const handleReincarnation = player => {
+        if (s.reincarnationCard) {
+          playEffect(10);
+          while (player.hand.length > 0) discardCard(player, 0);
+          player.hand = [s.reincarnationCard];s.reincarnationCard = null;
+          player.isOut = false;say(player, 'revive');
+          addLog(`${player.name} は転生札で復活`);
+        } else {
+          killPlayer(player);
+          addLog(`転生札がなく ${player.name} は脱落`);
+        }
+      };
+
+      switch (actionType) {
+        case 'START_GAME':
+          {
+            resetWaits();
+            s.gameState = 'playing';s.logs = ['対局開始'];s.discardPile = [];s.winner = null;s.currentEffect = null;s.effectQueue = [];s.fx = [];s.actionBoard = null;s.pendingAction = null;
+            s.isSkipping = false;s.outCount = 0;s.aiUnavailable = false;
+            let newDeck = [];let idCounter = 1;
+            Object.values(CARD_INFO).forEach(info => {
+              for (let i = 0; i < info.count; i++) newDeck.push({ id: `c_${idCounter++}`, rank: info.rank });
+            });
+            newDeck = shuffleCards(newDeck).map((card, i) => ({ id: `c_${i + 1}`, rank: card.rank })); // 番号から数字が分からないように、混ぜてから付ける
+            const seat = (id, name, extra) => ({ id, name, hand: [], discarded: [], isOut: false, isProtected: false, isSage: false, knownCards: {}, ...extra });
+            let humans = [settings.playerName],
+                cpus = settings.cpuCount;
+            if (net) {
+              net.members = net.members.filter(m => m.online);
+              net.members.forEach((m, i) => {
+                m.seat = `p_${i}`;m.sent = '';
+              });
+              humans = net.members.map(m => m.name);cpus = Math.min(net.cpu, NET_MAX - humans.length);net.playing = true;
+            }
+            s.players = humans.map((name, i) => seat(`p_${i}`, name, { isCpu: false, human: true }));
+            s.say = {};
+            const foes = FOES.filter(f => humans.indexOf(f.name) < 0);
+            for (let i = 1; i <= cpus; i++) s.players.push(seat(`cpu_${i}`, foes[i - 1].name, { voice: foes[i - 1].voice, isCpu: true }));
+            s.players.forEach(player => player.hand.push(newDeck.pop()));
+            s.reincarnationCard = newDeck.pop();
+            s.deck = newDeck;
+            s.turnIndex = Math.floor(Math.random() * s.players.length);
+            s.phase = 'DRAW';
+            addLog(`先手：${s.players[s.turnIndex].name}`);
+            break;
+          }
+        case 'DRAW':
+          {
+            const p = s.players[s.turnIndex];p.isProtected = false;
+            if (s.deck.length === 0) {
+              endTurn();break;
+            }
+            if (p.isSage) {
+              p.isSage = false;s.actionBoard = null;
+              const drawCount = Math.min(3, s.deck.length);
+              s.pendingAction = { type: 'SAGE', cards: s.deck.splice(0, drawCount) };
+              s.phase = 'CARD_SELECTION';
+              addLog(`${p.name} は賢者の力で${drawCount}枚引いた`);
+            } else {
+              p.hand.push(s.deck.pop());s.phase = 'PLAY';
+            }
+            break;
+          }
+        case 'PLAY_CARD':
+          {
+            const p = s.players[s.turnIndex];
+            const cIdx = p.hand.findIndex(c => c.id === payload.cardId);
+            if (cIdx === -1) break;
+            s.say = {};
+            const playedCard = discardCard(p, cIdx, false, true);
+            addLog(`▶ ${p.name}：${CARD_INFO[playedCard.rank].name}`);
+
+            s.players.forEach(pl => {
+              if (pl.knownCards[playedCard.id] !== undefined) {
+                const newKnown = { ...pl.knownCards };
+                delete newKnown[playedCard.id];
+                pl.knownCards = newKnown;
+              }
+            });
+
+            s.actionBoard = {
+              id: Date.now(), source: p.name, card: playedCard, target: null, details: null,
+              message: `${p.name} の${CARD_INFO[playedCard.rank].name}`, resultMessage: null
+            };
+
+            if (playedCard.rank === 10) {
+              addLog(`英雄は出せない。${p.name} は脱落`);
+              s.actionBoard.resultMessage = "英雄は出せない。自滅";
+              killPlayer(p);endTurn();break;
+            }
+            s.pendingAction = { card: playedCard, sourceId: p.id, isRevolution: false };
+
+            if ([1, 2, 3, 5, 6, 8, 9].includes(playedCard.rank)) {
+              if (playedCard.rank === 1) {
+                const boyCount = s.discardPile.filter(d => d.card.rank === 1 && d.isPlayed).length;
+                if (boyCount === 1) {
+                  addLog(`1枚目の少年：何も起きない`);
+                  s.actionBoard.details = { type: 'miss' };
+                  s.actionBoard.resultMessage = "1枚目は何も起きない";
+                  endTurn();break;
+                } else {
+                  addLog(`2枚目の少年：革命！`);
+                  s.actionBoard.resultMessage = "2枚目の少年。革命！";
+                  s.pendingAction.isRevolution = true;
+                }
+              }
+              const validTargets = s.players.filter(tp => !tp.isOut && tp.id !== p.id);
+              if (validTargets.length === 0) {
+                addLog(`相手がいないので不発`);
+                s.actionBoard.details = { type: 'miss' };
+                s.actionBoard.resultMessage = "相手がいないので不発";
+                endTurn();break;
+              }
+              s.phase = 'TARGET_SELECTION';
+            } else {
+              if (playedCard.rank === 4) {
+                playEffect(4);p.isProtected = true;addLog(`${p.name} は次の手番まで守護`);
+                s.actionBoard.details = { type: 'shield' };
+                s.actionBoard.resultMessage = "次の手番まで守られる";
+              } else if (playedCard.rank === 7) {
+                playEffect(7);p.isSage = true;addLog(`${p.name} は次の手番で3枚から選ぶ`);
+                s.actionBoard.details = { type: 'sage' };
+                s.actionBoard.resultMessage = "次の手番は3枚から選ぶ";
+              }
+              endTurn();
+            }
+            break;
+          }
+        case 'SELECT_TARGET':
+          {
+            const { targetId } = payload;
+            if (!targetId) {
+              addLog(`狙う相手がいないので不発`);endTurn();break;
+            }
+            s.pendingAction.targetId = targetId;
+            const sourceP = s.players[s.turnIndex];const targetP = s.players.find(p => p.id === targetId);
+            const rank = s.pendingAction.card.rank;
+            addLog(`${sourceP.name} → ${targetP.name}`);
+
+            s.actionBoard.target = targetP.name;
+            s.actionBoard.details = { type: 'targeting' };
+
+            if (targetP.isProtected) {
+              say(targetP, 'guard');
+              addLog(`${targetP.name} は守護中。効かない`);
+              s.actionBoard.details = { type: 'miss' };
+              s.actionBoard.resultMessage = `${targetP.name} は守護中。効かない`;
+              endTurn();
+              break;
+            }
+
+            if (rank === 2) s.phase = 'NUMBER_SELECTION';else if (rank === 3) {
+              playEffect(3);
+              s.actionBoard.details = { type: 'see' };
+              sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
+
+              if (sourceP.isCpu) {
+                addLog(`${sourceP.name} が ${targetP.name} の手札を見た`);
+                s.actionBoard.resultMessage = `${targetP.name} の手札を見た`;
+                endTurn();
+              } else {
+                s.phase = 'VIEW_CARD';s.pendingAction.targetCards = [...targetP.hand];
+                addLog(`${sourceP.name} が ${targetP.name} の手札を見た`);
+                s.actionBoard.resultMessage = `${targetP.name} の手札を見た`;
+              }
+            } else if (rank === 5) {
+              if (s.deck.length === 0) {
+                addLog(`山札切れで不発`);
+                s.actionBoard.resultMessage = "山札切れで不発";
+                endTurn();
+              } else {
+                playEffect(5);targetP.hand.push(s.deck.pop());
+                targetP.hand = shuffleCards(targetP.hand);
+                addLog(`${targetP.name} は1枚引かされた`);
+                s.phase = 'CARD_SELECTION';s.pendingAction.type = 'DEATH';s.pendingAction.cards = [...targetP.hand];
+                s.actionBoard.details = { type: 'death_target' };
+                s.actionBoard.resultMessage = `${targetP.name} は1枚引かされた`;
+              }
+            } else if (rank === 6) {
+              playEffect(6);
+              const sRank = sourceP.hand[0].rank;const tRank = targetP.hand[0].rank;
+              const seenBy = (pl, target) => pl.id === sourceP.id || pl.id === targetP.id || pl.knownCards[target.hand[0].id] !== undefined;
+              const views = s.players.filter(pl => pl.human).map(pl => ({ id: pl.id, sv: seenBy(pl, sourceP), tv: seenBy(pl, targetP) }));
+
+              sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
+              targetP.knownCards = { ...targetP.knownCards, [sourceP.hand[0].id]: sourceP.hand[0].rank };
+
+              let result = sRank > tRank ? 'source' : sRank < tRank ? 'target' : 'draw';
+              if (result !== 'draw') say(result === 'source' ? sourceP : targetP, 'win');
+              s.actionBoard.details = { type: 'battle', sourceRank: sRank, targetRank: tRank, result, sourceVisible: false, targetVisible: false };
+              s.actionBoard.by = {};
+              const duelLog = { text: `対決：${sourceP.name} 対 ${targetP.name}`, by: {} };
+              views.forEach(v => {
+                s.actionBoard.by[v.id] = { details: { sourceVisible: v.sv, targetVisible: v.tv } };
+                if (v.sv || v.tv) duelLog.by[v.id] = `対決：${sourceP.name}[${v.sv ? sRank : '?'}] 対 ${targetP.name}[${v.tv ? tRank : '?'}]`;
+              });
+              s.logs.push(duelLog);
+
+              if (result === 'source') {
+                if (targetP.hand[0] && targetP.hand[0].rank === 10) {
+                  addLog(`${sourceP.name} の勝ち。${targetP.name} は英雄`);
+                  s.actionBoard.resultMessage = `${sourceP.name} の勝ち\n${targetP.name} は転生`;
+                  killPlayer(targetP);handleReincarnation(targetP);
+                } else {
+                  addLog(`${sourceP.name} の勝ち。${targetP.name} は脱落`);
+                  s.actionBoard.resultMessage = `${sourceP.name} の勝ち\n${targetP.name} は脱落`;
+                  killPlayer(targetP);
+                }
+              } else if (result === 'target') {
+                addLog(`${targetP.name} の勝ち。${sourceP.name} は脱落`);
+                s.actionBoard.resultMessage = `${targetP.name} の勝ち\n${sourceP.name} は脱落`;
+                killPlayer(sourceP);
+              } else {
+                if (targetP.hand[0] && targetP.hand[0].rank === 10) {
+                  addLog(`相打ち。${targetP.name} は英雄`);
+                  s.actionBoard.resultMessage = `相打ち\n${targetP.name} は転生`;
+                  killPlayer(sourceP);killPlayer(targetP);handleReincarnation(targetP);
+                } else {
+                  addLog(`相打ち。${sourceP.name} と ${targetP.name} は脱落`);
+                  s.actionBoard.resultMessage = `相打ち。二人とも脱落`;
+                  killPlayer(sourceP);killPlayer(targetP);
+                }
+              }
+              endTurn();
+            } else if (rank === 8) {
+              playEffect(8);
+              const temp = sourceP.hand[0];sourceP.hand[0] = targetP.hand[0];targetP.hand[0] = temp;
+
+              sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
+              targetP.knownCards = { ...targetP.knownCards, [sourceP.hand[0].id]: sourceP.hand[0].rank };
+
+              addLog(`${sourceP.name} と ${targetP.name} が手札を交換`);
+              s.actionBoard.details = { type: 'exchange', got: null };
+              s.actionBoard.resultMessage = '手札が入れ替わった';
+              s.actionBoard.by = {};
+              [[sourceP, targetP], [targetP, sourceP]].forEach(([me, other]) => {
+                if (me.human) s.actionBoard.by[me.id] = { details: { got: me.hand[0].rank }, message: `手札を交換\n${CARD_INFO[other.hand[0].rank].name} → ${CARD_INFO[me.hand[0].rank].name}` };
+              });
+              endTurn();
+            } else if (rank === 9 || rank === 1) {
+              if (s.deck.length === 0) {
+                addLog(`山札切れで不発`);
+                s.actionBoard.resultMessage = "山札切れで不発";
+                endTurn();
+              } else {
+                playEffect(rank);say(sourceP, 'crown');targetP.hand.push(s.deck.pop());
+
+                s.players.forEach(pl => {
+                  pl.knownCards = { ...pl.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank, [targetP.hand[1].id]: targetP.hand[1].rank };
+                });
+
+                addLog(`${targetP.name} は1枚引かされ、手札を公開`);
+                s.phase = 'CARD_SELECTION';s.pendingAction.type = 'EMPEROR';s.pendingAction.cards = [...targetP.hand];
+                s.actionBoard.details = { type: 'emperor_target', cards: [...targetP.hand] };
+                s.actionBoard.resultMessage = `${targetP.name} の手札が公開された`;
+              }
+            }
+            break;
+          }
+        case 'SELECT_NUMBER':
+          {
+            const { number } = payload;
+            const sourceP = s.players[s.turnIndex];const targetP = s.players.find(p => p.id === s.pendingAction.targetId);
+            const isHit = targetP.hand[0] && targetP.hand[0].rank === parseInt(number);
+            addLog(`${sourceP.name} の宣言：${number} ${CARD_INFO[number].name}`);
+
+            s.actionBoard.details = { type: 'guess', number, isHit };
+
+            say(isHit ? sourceP : targetP, isHit ? 'hit' : 'dodge');
+            if (isHit) {
+              playEffect(2);
+              addLog(`的中！`);const discarded = discardCard(targetP, 0);
+              s.actionBoard.resultMessage = `的中！ ${targetP.name} は脱落`;
+              if (discarded && discarded.rank === 10) {
+                s.actionBoard.resultMessage += "\nしかし英雄。転生！";
+                handleReincarnation(targetP);
+              } else {
+                killPlayer(targetP);addLog(`${targetP.name} は脱落`);
+              }
+            } else {
+              addLog(`外れ`);s.actionBoard.resultMessage = "外れ";
+            }
+            endTurn();
+            break;
+          }
+        case 'SELECT_CARD':
+          {
+            const { cardId } = payload;
+            const { type, cards, targetId, isRevolution } = s.pendingAction;
+            const sourceP = s.players[s.turnIndex];
+
+            if (type === 'SAGE') {
+              const chosenIdx = cards.findIndex(c => c.id === cardId);
+              sourceP.hand.push(cards.splice(chosenIdx, 1)[0]);
+              s.deck = shuffleCards([...s.deck, ...cards]);
+              addLog(`${sourceP.name} は1枚選び、残りを戻した`);
+              s.actionBoard = { id: Date.now(), source: sourceP.name, card: null, target: null, details: null, message: `${sourceP.name} の賢者`, resultMessage: "1枚選び、残りを戻した" };
+              s.phase = 'PLAY';s.pendingAction = null;
+            } else if (type === 'DEATH' || type === 'EMPEROR') {
+              const targetP = s.players.find(p => p.id === targetId);
+              const discardIdx = targetP.hand.findIndex(c => c.id === cardId);
+              const isDeath = type === 'DEATH';
+
+              if (isDeath) {
+                const obscuredIds = new Set(cards.map(c => c.id));
+                s.players.forEach(player => {
+                  const nextKnownCards = { ...player.knownCards };
+                  obscuredIds.forEach(id => delete nextKnownCards[id]);
+                  player.knownCards = nextKnownCards;
+                });
+              }
+
+              const discarded = discardCard(targetP, discardIdx, isDeath);
+
+              if (type === 'EMPEROR' || isRevolution) {
+                const remainingCard = targetP.hand[0];
+                if (remainingCard) s.players.forEach(pl => {
+                  pl.knownCards[remainingCard.id] = remainingCard.rank;
+                });
+              }
+
+              if (discarded) {
+                if (isDeath) {
+                  addLog(`${targetP.name} は裏向きで1枚捨てた`);
+                  s.actionBoard.resultMessage = `${targetP.name} は裏向きで1枚捨てた`;
+                  if (targetP.human) s.actionBoard.by = { [targetP.id]: { details: { discardedRank: discarded.rank }, message: `${sourceP.name} に${CARD_INFO[discarded.rank].name}を捨てさせられた` } };
+                } else {
+                  addLog(`${targetP.name} は${CARD_INFO[discarded.rank].name}を捨てた`);
+                  s.actionBoard.resultMessage = `${targetP.name} は${CARD_INFO[discarded.rank].name}を捨てた`;
+                }
+                if (discarded.rank === 10) {
+                  if (isDeath || isRevolution) {
+                    targetP.discarded[targetP.discarded.length - 1].isHidden = false;
+                    s.discardPile[s.discardPile.length - 1].isHidden = false;
+                    addLog(`捨て札は英雄。転生！`);
+                    s.actionBoard.extra = "\n英雄だった。転生！";s.actionBoard.resultMessage += s.actionBoard.extra;
+                    handleReincarnation(targetP);
+                  } else if (type === 'EMPEROR') {
+                    addLog(`皇帝の処刑は転生できない`);
+                    s.actionBoard.resultMessage += "\n皇帝の処刑。転生できない";
+                    killPlayer(targetP);
+                  }
+                }
+              }
+              s.actionBoard.details = { type: type.toLowerCase(), discardedRank: discarded && !isDeath ? discarded.rank : null };
+              endTurn();
+            }
+            break;
+          }
+        case 'SKIP_TO_END':
+          {
+            s.isSkipping = true;if (s.waitDone) s.waitDone();break;
+          }
+        case 'CLOSE_VIEW':
+          {
+            endTurn(true);break;
+          }
+        case 'SHOW_RESULT':
+          {
+            s.gameState = 'result';break;
+          }
+        case 'RESTART':
+          {
+            resetWaits();s.gameState = 'setting';if (net) {
+              net.playing = false;net.members = net.members.filter(m => m.online);net.sendLobby();
+            }break;
+          }
+        case 'SKIP_WAIT':
+          {
+            if (s.waitDone) s.waitDone();return;
+          }
+      }
+    } catch (e) {
+      console.error(e);s.logs.push(`[Error] ${e.message}`);
+    }
+    if (net && actionType === 'START_GAME') net.sendLobby();
+    forceRender();
+  }, [forceRender, settings]);
+  dispatchRef.current = dispatch;
+
+  // --- CPU の思考ルーチン ---
+  useEffect(() => {
+    if (!st || isGuest || st.gameState !== 'playing') return;
+    if (st.phase === 'WAIT_RESULT' || st.phase === 'GAME_END') return;
+
+    const cp = st.players[st.turnIndex];
+    if (!cp || !cp.isCpu) {
+      cpuProcessingRef.current = false;return;
+    }
+    if (cpuProcessingRef.current) return;
+
+    cpuProcessingRef.current = true;
+
+    const runCpuTurn = async () => {
+      const no = st.gameNo,
+            run = ++runRef.current;
+      const stale = () => st.gameNo !== no || st.gameState !== 'playing' || run !== runRef.current || !cp.isCpu;
+      const slow = settings.enableAnimation;
+      let delay = slow ? 1300 : 600;
+      if (st.phase === 'DRAW') delay = slow ? 800 : 350;
+      if (st.phase === 'CARD_SELECTION') delay = slow ? 1600 : 700;
+      if (st.isSkipping) delay = 10;
+
+      await new Promise(r => {
+        const t = setTimeout(r, delay);skipRef.current = () => {
+          clearTimeout(t);r();
+        };
+      });
+      skipRef.current = null;
+      while (winRef.current && !netRef.current && !stale()) await new Promise(r => setTimeout(r, 200));
+      if (stale()) return;
+      if (st.phase === 'DRAW') {
+        cpuProcessingRef.current = false;dispatch('DRAW');return;
+      }
+
+      let action = null;
+
+      const chooseRandom = items => items[Math.floor(Math.random() * items.length)];
+      const getPublicRemainingCount = rank => {
+        const countInDiscard = st.discardPile.filter(d => d.card.rank === rank).length;
+        const myHandCount = cp.hand.filter(c => c.rank === rank).length;
+        return Math.max(0, CARD_INFO[rank].count - countInDiscard - myHandCount);
+      };
+      const getRemainingCount = rank => {
+        const knownElsewhere = st.players.filter(player => {
+          if (player.id === cp.id || player.isOut || !player.hand[0]) return false;
+          return cp.knownCards[player.hand[0].id] === rank;
+        }).length;
+        return Math.max(0, getPublicRemainingCount(rank) - knownElsewhere);
+      };
+      const getKnownRank = targetPlayer => {
+        if (!targetPlayer || targetPlayer.hand.length === 0) return undefined;
+        return cp.knownCards[targetPlayer.hand[0].id];
+      };
+      const getLegalTargets = () => st.players.filter(player => !player.isOut && player.id !== cp.id);
+      const preferUnprotected = targets => {
+        const unprotected = targets.filter(target => !target.isProtected);
+        return unprotected.length > 0 ? unprotected : targets;
+      };
+      const getWeightedGuess = countGetter => {
+        const weightedRanks = [];
+        for (let rank = 1; rank <= 10; rank++) {
+          for (let count = 0; count < countGetter(rank); count++) weightedRanks.push(rank);
+        }
+        return weightedRanks.length > 0 ? chooseRandom(weightedRanks) : Math.floor(Math.random() * 10) + 1;
+      };
+
+      const getBeginnerAction = () => {
+        const phase = st.phase;
+        if (phase === 'PLAY') {
+          const playable = cp.hand.filter(card => card.rank !== 10);
+          const candidates = playable.length > 0 ? playable : cp.hand;
+          return { type: 'PLAY_CARD', payload: { cardId: chooseRandom(candidates).id } };
+        }
+        if (phase === 'TARGET_SELECTION') {
+          const targets = getLegalTargets();
+          return { type: 'SELECT_TARGET', payload: { targetId: targets.length > 0 ? chooseRandom(targets).id : null } };
+        }
+        if (phase === 'NUMBER_SELECTION') {
+          return { type: 'SELECT_NUMBER', payload: { number: Math.floor(Math.random() * 10) + 1 } };
+        }
+        if (phase === 'CARD_SELECTION') {
+          return { type: 'SELECT_CARD', payload: { cardId: chooseRandom(st.pendingAction.cards).id } };
+        }
+        if (phase === 'VIEW_CARD') return { type: 'CLOSE_VIEW', payload: {} };
+      };
+
+      const getIntermediateAction = () => {
+        const phase = st.phase;
+        if (phase === 'PLAY') {
+          const playable = cp.hand.filter(card => card.rank !== 10);
+          const candidates = playable.length > 0 ? playable : cp.hand;
+          const boyPlayed = st.discardPile.some(discard => discard.card.rank === 1 && discard.isPlayed);
+          let bestCard = candidates[0];
+          let bestScore = -Infinity;
+          candidates.forEach(card => {
+            const keptCard = cp.hand.find(other => other.id !== card.id);
+            const keptRank = keptCard ? keptCard.rank : 0;
+            const baseScores = { 2: 38, 3: 42, 4: 62, 5: 48, 7: 68, 9: 75 };
+            let score = baseScores[card.rank] || 20;
+            if (card.rank === 1) score = boyPlayed ? 82 : 14;
+            if (card.rank === 6) score = keptRank >= 7 ? 72 : 8;
+            if (card.rank === 8) score = keptRank <= 4 ? 65 : 16;
+            score += Math.random() * 12;
+            if (score > bestScore) {
+              bestScore = score;bestCard = card;
+            }
+          });
+          return { type: 'PLAY_CARD', payload: { cardId: bestCard.id } };
+        }
+        if (phase === 'TARGET_SELECTION') {
+          const targets = preferUnprotected(getLegalTargets());
+          return { type: 'SELECT_TARGET', payload: { targetId: targets.length > 0 ? chooseRandom(targets).id : null } };
+        }
+        if (phase === 'NUMBER_SELECTION') {
+          return { type: 'SELECT_NUMBER', payload: { number: getWeightedGuess(getPublicRemainingCount) } };
+        }
+        if (phase === 'CARD_SELECTION') {
+          const { type, cards } = st.pendingAction;
+          if (type === 'DEATH') return { type: 'SELECT_CARD', payload: { cardId: chooseRandom(cards).id } };
+          const strongest = [...cards].sort((a, b) => b.rank - a.rank)[0];
+          return { type: 'SELECT_CARD', payload: { cardId: strongest.id } };
+        }
+        if (phase === 'VIEW_CARD') return { type: 'CLOSE_VIEW', payload: {} };
+      };
+
+      const getAdvancedAction = () => {
+        const phase = st.phase;
+
+        if (phase === 'PLAY') {
+          let playable = cp.hand.filter(c => c.rank !== 10);
+          if (playable.length === 0) playable = cp.hand;
+          let bestCard = playable[0];let maxScore = -999;const deckSize = st.deck.length;
+
+          playable.forEach(c => {
+            let score = 0;const other = cp.hand.find(o => o.id !== c.id);const otherRank = other ? other.rank : 0;
+            switch (c.rank) {
+              case 4:
+                score = 50;break;
+              case 7:
+                score = 65;break;
+              case 1:
+                const boyInDiscard = st.discardPile.filter(d => d.card.rank === 1 && d.isPlayed).length;
+                score = boyInDiscard > 0 ? 100 : 20;break;
+              case 8:
+                if (otherRank <= 4 && st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) >= 8)) score = 170;else if (otherRank <= 3) score = 140;else if (otherRank >= 7) score = -100;else score = 10;break;
+              case 6:
+                if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) !== undefined && otherRank > getKnownRank(p))) score = 160;else if (otherRank >= 8) score = 150;else if (otherRank === 7) score = 60;else score = -100;break;
+              case 9:
+                if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) === 10)) score = 180;else score = 70;break;
+              case 5:
+                score = 45;if (otherRank === 9 || otherRank === 2) score += 20;break;
+              case 3:
+                score = 40 + deckSize / 2;break;
+              case 2:
+                if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p))) score = 190;else score = 30 + (18 - deckSize) * 2;break;
+            }
+            if (otherRank === c.rank) score += 5;
+            if (score > maxScore) {
+              maxScore = score;bestCard = c;
+            }
+          });
+          return { type: 'PLAY_CARD', payload: { cardId: bestCard.id } };
+        }
+
+        if (phase === 'TARGET_SELECTION') {
+          const validTargets = getLegalTargets();
+          if (validTargets.length === 0) return { type: 'SELECT_TARGET', payload: { targetId: null } };
+          const strategicTargets = preferUnprotected(validTargets);
+          const playedCardRank = st.pendingAction.card.rank;const myHandRank = cp.hand[0] ? cp.hand[0].rank : 0;
+
+          if (playedCardRank === 2) {
+            const sureTarget = strategicTargets.find(t => getKnownRank(t) !== undefined);
+            if (sureTarget) return { type: 'SELECT_TARGET', payload: { targetId: sureTarget.id } };
+          } else if (playedCardRank === 6) {
+            const sureTarget = strategicTargets.find(t => getKnownRank(t) !== undefined && myHandRank > getKnownRank(t));
+            if (sureTarget) return { type: 'SELECT_TARGET', payload: { targetId: sureTarget.id } };
+          } else if (playedCardRank === 8) {
+            const bestTarget = [...strategicTargets].sort((a, b) => (getKnownRank(b) || 0) - (getKnownRank(a) || 0))[0];
+            if (bestTarget && getKnownRank(bestTarget) > myHandRank) return { type: 'SELECT_TARGET', payload: { targetId: bestTarget.id } };
+          } else if (playedCardRank === 5) {
+            const strongTarget = [...strategicTargets].sort((a, b) => (getKnownRank(b) || 0) - (getKnownRank(a) || 0))[0];
+            if (strongTarget && getKnownRank(strongTarget) !== undefined) return { type: 'SELECT_TARGET', payload: { targetId: strongTarget.id } };
+          } else if (playedCardRank === 3) {
+            const unknownTargets = strategicTargets.filter(t => getKnownRank(t) === undefined);
+            if (unknownTargets.length > 0) return { type: 'SELECT_TARGET', payload: { targetId: chooseRandom(unknownTargets).id } };
+          } else if (playedCardRank === 9) {
+            const target10 = strategicTargets.find(t => getKnownRank(t) === 10);
+            if (target10) return { type: 'SELECT_TARGET', payload: { targetId: target10.id } };
+            const strongestKnown = [...strategicTargets].sort((a, b) => (getKnownRank(b) || 0) - (getKnownRank(a) || 0))[0];
+            if (strongestKnown && getKnownRank(strongestKnown) !== undefined) return { type: 'SELECT_TARGET', payload: { targetId: strongestKnown.id } };
+          } else if (playedCardRank === 1 && st.pendingAction.isRevolution) {
+            const safeTargets = strategicTargets.filter(t => getKnownRank(t) !== 10);
+            if (safeTargets.length > 0) return { type: 'SELECT_TARGET', payload: { targetId: chooseRandom(safeTargets).id } };
+          }
+          return { type: 'SELECT_TARGET', payload: { targetId: chooseRandom(strategicTargets).id } };
+        }
+
+        if (phase === 'NUMBER_SELECTION') {
+          const targetP = st.players.find(p => p.id === st.pendingAction.targetId);
+          const knownTargetRank = getKnownRank(targetP);
+          if (knownTargetRank !== undefined) return { type: 'SELECT_NUMBER', payload: { number: knownTargetRank } };
+
+          const possible = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(rank => getRemainingCount(rank) > 0).sort((a, b) => getRemainingCount(b) - getRemainingCount(a) || b - a);
+          const guess = possible.length > 0 ? possible[0] : getWeightedGuess(getRemainingCount);
+          return { type: 'SELECT_NUMBER', payload: { number: guess } };
+        }
+
+        if (phase === 'CARD_SELECTION') {
+          const actionType = st.pendingAction.type;const cards = st.pendingAction.cards;
+          let chosenCard = cards[0];
+
+          if (actionType === 'SAGE' || actionType === 'EMPEROR') {
+            let maxVal = -1;
+            cards.forEach(c => {
+              let val = c.rank;if (c.rank === 10) val = 100;else if (actionType === 'SAGE' && c.rank === 4) val = 80;
+              if (val > maxVal) {
+                maxVal = val;chosenCard = c;
+              }
+            });
+          } else if (actionType === 'DEATH') {
+            chosenCard = cards[Math.floor(Math.random() * cards.length)];
+          }
+          return { type: 'SELECT_CARD', payload: { cardId: chosenCard.id } };
+        }
+        if (phase === 'VIEW_CARD') return { type: 'CLOSE_VIEW', payload: {} };
+      };
+
+      const getGeminiAction = async () => {
+        const playable = cp.hand.filter(card => card.rank !== 10);
+        const candidates = playable.length > 0 ? playable : cp.hand;
+        if (candidates.length === 1 && !hasClaude) return { type: 'PLAY_CARD', payload: { cardId: candidates[0].id } };
+
+        const knownList = st.players.filter(p => !p.isOut && p.id !== cp.id).map(p => {
+          const kr = p.hand[0] ? cp.knownCards[p.hand[0].id] : undefined;
+          return `${p.name}[ID:${p.id}]: ` + (kr !== undefined ? `ランク${kr}を所持` : '不明') + (p.isProtected ? '(守護)' : '');
+        }).join(', ');
+        const expectedValues = candidates.map(card => card.id);
+        const stateText = `あなたはカードゲームDECEMの熟練AI '${cp.name}'。手札: ${cp.hand.map(card => `${card.id}(ランク${card.rank})`).join(', ')}。他生存者: ${knownList}。捨て札: ${st.discardPile.filter(d => !d.isHidden || d.playerId === cp.id).map(d => d.card.rank).join(', ')}。残り山札: ${st.deck.length}。`;
+        const instruction = `勝率が最も高くなるように、今場に出すカードIDを1つ選んでください。英雄(ランク10)は場に出せません。選択肢: ${expectedValues.join(', ')}`;
+        const schema = { type: "OBJECT", properties: { cardId: { type: "STRING" } }, required: ["cardId"] };
+        const rules = 'DECEMは最後まで生き残るか、山札が尽きたとき手札の数字が最大なら勝ち。手番は1枚引き、2枚のうち1枚を出して効果を使う。札の効果: ' + RANKS.map(r => `${r}${CARD_INFO[r].name}(${CARD_INFO[r].count}枚)=${CARD_INFO[r].text}`).join(' ');
+        const prompt = rules + "\n" + stateText + "\n" + instruction;
+        if (hasClaude) {
+          const targets = preferUnprotected(getLegalTargets());
+          const ask = prompt + `\n相手を指定する札なら targetId を ${targets.map(t => t.id).join(', ')} から、兵士(2)なら宣言する number(1〜10) も選んでください。返答は {"cardId":"…","targetId":"…","number":数字} のJSONだけ。`;
+          const got = await askClaude(ask);
+          const picked = got && candidates.find(card => card.id === got.cardId);
+          if (!picked) throw new Error('Invalid AI response');
+          planRef.current = { id: cp.id, gameNo: st.gameNo, targetId: got.targetId, number: Number(got.number) };
+          return { type: 'PLAY_CARD', payload: { cardId: picked.id } };
+        }
+        const res = await callGeminiAI(prompt, schema, settings.geminiApiKey, geminiModelRef.current, newModel => {
+          // 次の手番からも代わりのモデルを使う。設定画面にも反映して次回以降に引き継ぐ
+          geminiModelRef.current = newModel;
+          st.logs.push(`モデルを ${newModel} に切り替え`);
+          setSettings(current => {
+            const next = { ...current, geminiModel: newModel };
+            const { geminiApiKey, ...safeSettings } = next;
+            try {
+              localStorage.setItem('decem_settings', JSON.stringify(safeSettings));
+            } catch (e) {}
+            return next;
+          });
+        });
+
+        if (!res) throw new Error("Empty AI response");
+        if (candidates.find(card => card.id === res.cardId)) return { type: 'PLAY_CARD', payload: { cardId: res.cardId } };
+        throw new Error("Invalid AI response");
+      };
+
+      if (st.isSkipping) {
+        action = getAdvancedAction();
+      } else if (settings.cpuLevel === 'beginner') {
+        action = getBeginnerAction();
+      } else if (settings.cpuLevel === 'intermediate') {
+        action = getIntermediateAction();
+      } else if (settings.cpuLevel === 'advanced') {
+        action = getAdvancedAction();
+      } else if (settings.cpuLevel === 'ai') {
+        if (st.phase === 'PLAY' && !st.aiUnavailable) {
+          try {
+            st.logs.push(`${cp.name}（AI）が考えている`);
+            forceRender();
+            action = await getGeminiAction();
+            if (stale()) return;
+          } catch (e) {
+            if (stale()) return;
+            console.error("Gemini failed, fallback to advanced CPU", e);
+            st.aiUnavailable = true;
+            st.logs.push(`${hasClaude ? 'Claude' : 'Gemini'}が使えないので上級CPUで続行`);
+            action = getAdvancedAction();
+          }
+        } else {
+          action = getAdvancedAction();
+          // 札を選んだときに Claude が決めた相手と数字を、そのまま使う
+          const plan = planRef.current;
+          if (plan && plan.id === cp.id && plan.gameNo === st.gameNo) {
+            if (st.phase === 'TARGET_SELECTION' && getLegalTargets().some(t => t.id === plan.targetId)) action = { type: 'SELECT_TARGET', payload: { targetId: plan.targetId } };
+            if (st.phase === 'NUMBER_SELECTION' && plan.number >= 1 && plan.number <= 10) action = { type: 'SELECT_NUMBER', payload: { number: plan.number } };
+          }
+        }
+      } else {
+        action = getIntermediateAction();
+      }
+
+      cpuProcessingRef.current = false;
+      if (action) dispatch(action.type, action.payload);
+    };
+    runCpuTurn();
+  }, [st.gameNo, st ? st.phase : null, st ? st.turnIndex : null, st ? st.gameState : null, dispatch, settings.enableAnimation, settings.cpuLevel, st ? st.isSkipping : false, settings.geminiApiKey, isGuest, !!(st.players[st.turnIndex] && st.players[st.turnIndex].isCpu)]);
+
+  // --- 画面 ---
+  const meId = isGuest && st.meId || 'p_0';
+  const myPlayer = st.players.find(p => p.id === meId) || null;
+  const logs = st.logs.map(l => logFor(l, meId));
+  const myKnownCards = myPlayer ? myPlayer.knownCards : {};
+  const mySeat = st.players.indexOf(myPlayer);
+  const opponents = st.players.slice(mySeat + 1).concat(st.players.slice(0, Math.max(0, mySeat))); // 自分の次の人から並べる
+  const turnPlayer = st.players[st.turnIndex] || null;
+  const isMyTurn = !!(myPlayer && turnPlayer && turnPlayer.id === myPlayer.id);
+  const playing = st.gameState === 'playing';
+  const phase = st.phase;
+
+  // 窓は、外を押す・Esc・戻るで閉じる。開いている間はCPUを待たせる
+  const openWin = w => {
+    if (!winRef.current) {
+      try {
+        history.pushState({ decem: 1 }, '');
+      } catch (e) {}
+    }
+    winRef.current = w;setWin(w);
+  };
+  const closeWin = () => {
+    const had = !!winRef.current;winRef.current = null;setWin(null);
+    if (had) {
+      try {
+        if (history.state && history.state.decem) history.back();
+      } catch (e) {}
+    }
+  };
+  closeRef.current = closeWin;
+  useEffect(() => {
+    const pop = () => {
+      winRef.current = null;setWin(null);
+    };
+    const key = e => {
+      if (e.key === 'Escape' && winRef.current) closeRef.current();
+    };
+    window.addEventListener('popstate', pop);window.addEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('popstate', pop);window.removeEventListener('keydown', key);
+    };
+  }, []);
+
+  // 見えている情報から数えた、まだ出ていない枚数
+  const unseen = rank => {
+    const gone = st.discardPile.filter(d => d.card.rank === rank && (!d.isHidden || d.playerId === meId)).length;
+    const mine = myPlayer ? myPlayer.hand.filter(c => c.rank === rank).length : 0;
+    return Math.max(0, CARD_INFO[rank].count - gone - mine);
+  };
+
+  // 効果音：画面の変化を見て鳴らす（対局の進み方には触らない）
+  const soundOn = settings.sound !== false;
+  const heard = useRef({ effect: null, pile: 0, out: 0, end: 0 });
+  useEffect(() => {
+    if (!st || st.gameState === 'setting') return;
+    const h = heard.current;
+    const e = st.currentEffect;
+    if (e && e.id !== h.effect) {
+      h.effect = e.id;sfx(e.rank === 1 ? 'revolution' : e.rank === 9 ? 'execute' : e.rank === 10 ? 'rebirth' : 'cut', soundOn);
+    }
+    const pile = st.discardPile.length,
+          out = st.players.filter(p => p.isOut).length;
+    if (pile > h.pile && !st.isSkipping) sfx('place', soundOn);
+    if (out > h.out && !st.isSkipping && st.phase !== 'GAME_END') sfx('out', soundOn);
+    h.pile = pile;h.out = out;
+    if (st.phase === 'GAME_END' && h.end !== st.gameNo) {
+      h.end = st.gameNo;sfx(st.winner && st.winner.id === meId ? 'win' : 'lose', soundOn);
+    }
+  });
+  const toggleSound = () => {
+    const next = { ...settings, sound: !soundOn };
+    setSettings(next);
+    const { geminiApiKey, ...safe } = next;
+    try {
+      localStorage.setItem('decem_settings', JSON.stringify(safe));
+    } catch (e) {}
+    unlockAudio();if (next.sound) setTimeout(() => sfx('cut', true), 60);
+  };
+
+  // 戦績：決着したら1回だけ数える
+  const [record, setRecord] = useState(loadRecord);
+  const countedRef = useRef(0);
+  useEffect(() => {
+    if (st.gameState === 'setting' || st.phase !== 'GAME_END' || countedRef.current === st.gameNo) return;
+    countedRef.current = st.gameNo;
+    const draw = st.winner && st.winner.id === 'draw';
+    const won = !draw && st.winner && st.winner.id === meId;
+    setRecord(r => {
+      const streak = won ? r.streak + 1 : 0;
+      const next = { w: r.w + (won ? 1 : 0), l: r.l + (!won && !draw ? 1 : 0), d: r.d + (draw ? 1 : 0), streak, best: Math.max(r.best, streak) };
+      try {
+        localStorage.setItem('decem_record', JSON.stringify(next));
+      } catch (e) {}
+      return next;
+    });
+  }, [st.gameState, st.phase, st.gameNo]);
+  const recordLine = record.w + record.l + record.d > 0 && React.createElement(
+    'div',
+    { className: 'record' },
+    '\u6226\u7E3E ',
+    React.createElement(
+      'b',
+      null,
+      record.w
+    ),
+    '\u52DD ',
+    React.createElement(
+      'b',
+      null,
+      record.l
+    ),
+    '\u6557',
+    record.d > 0 && ` ${record.d}分`,
+    record.streak > 1 ? React.createElement(
+      'span',
+      null,
+      '\u30FB',
+      React.createElement(
+        'b',
+        null,
+        record.streak
+      ),
+      '\u9023\u52DD\u4E2D'
+    ) : record.best > 1 ? React.createElement(
+      'span',
+      null,
+      '\u30FB\u6700\u9AD8',
+      record.best,
+      '\u9023\u52DD'
+    ) : null
+  );
+
+  const setSetting = patch => setSettings(current => ({ ...current, ...patch }));
+  const startGame = () => {
+    const { geminiApiKey, ...safeSettings } = settings;
+    try {
+      localStorage.setItem('decem_settings', JSON.stringify(safeSettings));
+    } catch (e) {}
+    dispatch('START_GAME');
+    // 初めての対局だけ、遊び方を出す
+    let seen = true;try {
+      seen = !!localStorage.getItem('decem_seen');localStorage.setItem('decem_seen', '1');
+    } catch (e) {}
+    if (!seen) openWin({ type: 'howto' });
+  };
+
+  const rulesWin = win && win.type === 'rules' && React.createElement(
+    Window,
+    { title: '\u904A\u3073\u65B9\u3068\u672D', onClose: closeWin },
+    React.createElement(CardList, { left: playing ? unseen : null })
+  );
+
+  // --- タイトル画面 ---
+  if (st.gameState === 'setting') {
+    const modelOptions = isGeminiCanvasHost ? [...new Set([...CANVAS_FIXED_MODELS, ...(geminiModelList || [])])] : geminiModelList || [];
+    const selectedModel = settings.geminiModel || defaultGeminiModel();
+    // Canvasは一覧が取れないのが普通なので、取得状況は表示しない
+    const listNote = isGeminiCanvasHost ? '' : geminiModelListStatus === 'loading' ? 'モデル一覧を取得中…' : geminiModelListStatus === 'fail' ? `一覧を取得できないため ${selectedModel} を使います` : '';
+    const seg = (value, options, onPick) => React.createElement(
+      'div',
+      { className: 'seg' },
+      options.map(([v, text]) => React.createElement(
+        'button',
+        { key: v, type: 'button', 'aria-pressed': value === v, onClick: () => onPick(v) },
+        text
+      ))
+    );
+    const nameField = React.createElement(
+      'label',
+      { className: 'field' },
+      '\u540D\u524D',
+      React.createElement('input', { type: 'text', value: settings.playerName, maxLength: 10, onChange: e => setSetting({ playerName: e.target.value }) })
+    );
+    let netPanelView = null;
+    if (online) {
+      const net = netRef.current,
+            room = net.members.length,
+            maxCpu = Math.max(0, NET_MAX - room);
+      const url = netUrl(net.room);
+      const share = async () => {
+        if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+          try {
+            await navigator.share({ url });
+          } catch (e) {}return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);setCopied(true);
+        } catch (e) {
+          window.prompt('このURLを送ってください', url);
+        }
+      };
+      netPanelView = React.createElement(
+        'div',
+        { className: 'panel lobby' },
+        React.createElement(
+          'div',
+          { className: 'room' },
+          '\u90E8\u5C4B',
+          React.createElement(
+            'b',
+            null,
+            net.room
+          )
+        ),
+        net.status && React.createElement(
+          'p',
+          { className: 'note center' },
+          J(net.status)
+        ),
+        isHost && net.connected && React.createElement(
+          'button',
+          { className: 'btn', 'data-go': 'share', onClick: share },
+          copied ? 'コピーしました' : '招待URLを送る'
+        ),
+        React.createElement(
+          'ul',
+          { className: 'members' },
+          net.members.map((m, i) => React.createElement(
+            'li',
+            { key: i, className: m.online ? '' : 'off' },
+            m.name,
+            React.createElement(
+              'span',
+              null,
+              (m.self || m.host ? 'ホスト' : '') + (m.you || m.self ? '（自分）' : '')
+            )
+          ))
+        ),
+        isHost && maxCpu > 0 && React.createElement(
+          'div',
+          { className: 'field' },
+          'CPU',
+          seg(Math.min(net.cpu, maxCpu), Array.from({ length: maxCpu + 1 }, (_, i) => [i, i ? `${i}人` : 'なし']), v => {
+            net.cpu = v;net.sendLobby();
+          })
+        ),
+        isHost && maxCpu > 0 && net.cpu > 0 && React.createElement(
+          'div',
+          { className: 'field' },
+          '\u5F37\u3055',
+          seg(settings.cpuLevel, CPU_LEVELS.slice(0, 3).map(([v, t]) => [v, t]), v => setSetting({ cpuLevel: v }))
+        ),
+        isHost && React.createElement(
+          'button',
+          { className: 'btn gold start', disabled: room < 2, onClick: () => dispatch('START_GAME') },
+          '\u5BFE\u5C40'
+        ),
+        isGuest && net.connected && React.createElement(
+          'p',
+          { className: 'note center' },
+          net.playing ? '対局中です。次の対局から入れます' : 'ホストが始めるのを待っています'
+        ),
+        React.createElement(
+          'div',
+          { className: 'links' },
+          React.createElement(
+            'button',
+            { type: 'button', className: 'btn', onClick: () => openWin({ type: 'rules' }) },
+            '\u904A\u3073\u65B9'
+          ),
+          React.createElement(
+            'button',
+            { type: 'button', className: 'btn', 'data-go': 'leave', onClick: leaveRoom },
+            isHost ? '部屋を閉じる' : '部屋を出る'
+          )
+        )
+      );
+    } else if (netPanel) {
+      const code = netRoomCode(netPanel.code);
+      netPanelView = React.createElement(
+        'div',
+        { className: 'panel lobby' },
+        netPanel.error && React.createElement(
+          'p',
+          { className: 'note center' },
+          J(netPanel.error)
+        ),
+        nameField,
+        netPanel.room ? React.createElement(
+          'button',
+          { className: 'btn gold start', 'data-go': 'join', onClick: () => enterRoom(netPanel.room) },
+          '\u90E8\u5C4B ',
+          netPanel.room,
+          ' \u306B\u5165\u308B'
+        ) : React.createElement(
+          Fragment,
+          null,
+          React.createElement(
+            'button',
+            { className: 'btn gold start', 'data-go': 'host', onClick: () => enterRoom() },
+            '\u90E8\u5C4B\u3092\u4F5C\u308B'
+          ),
+          React.createElement(
+            'div',
+            { className: 'field' },
+            '\u90E8\u5C4B\u756A\u53F7',
+            React.createElement(
+              'div',
+              { className: 'join' },
+              React.createElement('input', { type: 'text', value: netPanel.code || '', maxLength: 6, autoCapitalize: 'characters', autoComplete: 'off', onChange: e => setNetPanel({ code: e.target.value }) }),
+              React.createElement(
+                'button',
+                { className: 'btn', 'data-go': 'join', disabled: code.length < 6, onClick: () => enterRoom(code) },
+                '\u5165\u308B'
+              )
+            )
+          )
+        ),
+        React.createElement(
+          'div',
+          { className: 'links' },
+          React.createElement(
+            'button',
+            { type: 'button', className: 'btn', 'data-go': 'solo', onClick: leaveRoom },
+            '1\u4EBA\u3067\u904A\u3076'
+          )
+        )
+      );
+    }
+    return React.createElement(
+      Fragment,
+      null,
+      React.createElement(Backdrop, { title: true }),
+      React.createElement(
+        'div',
+        { className: 'screen' },
+        React.createElement(
+          'div',
+          { className: 'title-box' },
+          React.createElement(
+            'div',
+            { className: 'hero' },
+            React.createElement(
+              'div',
+              { className: 'fan' },
+              React.createElement(Card, { rank: 5 }),
+              React.createElement(Card, { rank: 10 }),
+              React.createElement(Card, { rank: 9 })
+            ),
+            React.createElement(
+              'h1',
+              { className: 'logo' },
+              'DECEM'
+            )
+          ),
+          netPanelView || React.createElement(
+            'div',
+            { className: 'panel' },
+            React.createElement(
+              'label',
+              { className: 'field' },
+              '\u540D\u524D',
+              React.createElement('input', { type: 'text', value: settings.playerName, maxLength: 10, onChange: e => setSetting({ playerName: e.target.value }) })
+            ),
+            React.createElement(
+              'div',
+              { className: 'field' },
+              '\u76F8\u624B',
+              seg(settings.cpuCount, [[1, '1人'], [2, '2人'], [3, '3人']], v => setSetting({ cpuCount: v }))
+            ),
+            React.createElement(
+              'div',
+              { className: 'field' },
+              '\u5F37\u3055',
+              seg(settings.cpuLevel, CPU_LEVELS.map(([v, t]) => [v, t]), v => setSetting({ cpuLevel: v }))
+            ),
+            React.createElement(
+              'p',
+              { className: 'note center' },
+              hasClaude && settings.cpuLevel === 'ai' ? 'Claude が考えて打つ（自分の利用枠を使う）' : (CPU_LEVELS.find(l => l[0] === settings.cpuLevel) || CPU_LEVELS[1])[2]
+            ),
+            settings.cpuLevel === 'ai' && !hasClaude && React.createElement(
+              Fragment,
+              null,
+              !isGeminiCanvasHost && React.createElement(
+                'label',
+                { className: 'field' },
+                'API\u30AD\u30FC',
+                React.createElement('input', { type: 'password', placeholder: 'AIzaSy...', autoComplete: 'off', value: settings.geminiApiKey || '', onChange: e => setSetting({ geminiApiKey: e.target.value }) })
+              ),
+              React.createElement(
+                'label',
+                { className: 'field' },
+                '\u30E2\u30C7\u30EB',
+                modelOptions.length > 1 ? React.createElement(
+                  'select',
+                  { value: selectedModel, onChange: e => setSetting({ geminiModel: e.target.value }) },
+                  modelOptions.map(id => React.createElement(
+                    'option',
+                    { key: id, value: id },
+                    id
+                  ))
+                ) : React.createElement(
+                  'span',
+                  null,
+                  isGeminiCanvasHost || geminiModelListStatus !== 'idle' ? selectedModel : 'キーを入れると取得します'
+                )
+              ),
+              React.createElement(
+                'p',
+                { className: 'note' },
+                J((listNote ? listNote + '。' : '') + (isGeminiCanvasHost ? 'キーは不要です。' : 'キーは保存しません。') + '使えないときは上級で続けます。')
+              )
+            ),
+            React.createElement(
+              'div',
+              { className: 'field' },
+              '\u6F14\u51FA',
+              seg(settings.enableAnimation, [[true, 'あり'], [false, 'はやい']], v => setSetting({ enableAnimation: v }))
+            ),
+            React.createElement(
+              'div',
+              { className: 'field' },
+              '\u52B9\u679C\u97F3',
+              seg(soundOn, [[true, 'あり'], [false, 'なし']], v => {
+                if (v !== soundOn) toggleSound();
+              })
+            ),
+            React.createElement(
+              'button',
+              { className: 'btn gold start', onClick: startGame },
+              '\u5BFE\u5C40'
+            ),
+            canOnline && React.createElement(
+              'button',
+              { className: 'btn', 'data-go': 'online', onClick: () => setNetPanel({}) },
+              '\u53CB\u3060\u3061\u3068\u5BFE\u6226'
+            ),
+            recordLine,
+            React.createElement(
+              'div',
+              { className: 'links' },
+              React.createElement(
+                'button',
+                { type: 'button', className: 'btn', onClick: () => openWin({ type: 'rules' }) },
+                '\u904A\u3073\u65B9'
+              ),
+              null
+            )
+          )
+        )
+      ),
+      rulesWin
+    );
+  }
+
+  // --- 場の中身 ---
+  const myChoice = playing && isMyTurn && ['TARGET_SELECTION', 'NUMBER_SELECTION', 'CARD_SELECTION', 'VIEW_CARD'].includes(phase);
+  const skippable = playing && !online && !myChoice && (phase === 'WAIT_RESULT' || turnPlayer && turnPlayer.isCpu && phase !== 'GAME_END');
+  const skipWait = () => {
+    if (!skippable) return;
+    if (phase === 'WAIT_RESULT') dispatch('SKIP_WAIT');else if (skipRef.current) skipRef.current();
+  };
+  const targets = st.players.filter(p => !p.isOut && myPlayer && p.id !== myPlayer.id);
+  const pick = targetId => dispatch('SELECT_TARGET', { targetId });
+  const board = boardFor(st.actionBoard, meId);
+
+  let choice = null;
+  if (myChoice) {
+    if (phase === 'TARGET_SELECTION') {
+      choice = React.createElement(
+        'div',
+        { className: 'choice', 'data-action-state': 'target-selection' },
+        React.createElement(
+          'div',
+          { className: 'headline' },
+          '\u8AB0\u3092\u72D9\u3046\uFF1F'
+        ),
+        React.createElement(
+          'div',
+          { className: 'row' },
+          targets.map(p => React.createElement(
+            'button',
+            { key: p.id, className: 'btn', onClick: () => pick(p.id) },
+            p.name,
+            p.isProtected ? '（守護中）' : ''
+          ))
+        )
+      );
+    } else if (phase === 'NUMBER_SELECTION') {
+      const tp = st.players.find(p => p.id === st.pendingAction.targetId);
+      const known = tp && tp.hand[0] ? myKnownCards[tp.hand[0].id] : undefined;
+      choice = React.createElement(
+        'div',
+        { className: 'choice', 'data-action-state': 'number-selection' },
+        React.createElement(
+          'div',
+          { className: 'headline' },
+          J(`${tp ? tp.name : '相手'} の札は？`)
+        ),
+        React.createElement(
+          'div',
+          { className: 'numbers' },
+          RANKS.map(n => React.createElement(
+            'button',
+            { key: n, className: `btn ${known === n ? 'gold' : unseen(n) === 0 ? 'none' : ''}`, onClick: () => dispatch('SELECT_NUMBER', { number: n }) },
+            React.createElement(
+              'b',
+              null,
+              n
+            ),
+            React.createElement(
+              'span',
+              null,
+              CARD_INFO[n].name
+            ),
+            React.createElement(
+              'i',
+              null,
+              known === n ? '見た札' : `未公開${unseen(n)}`
+            )
+          ))
+        )
+      );
+    } else if (phase === 'CARD_SELECTION') {
+      const { type, cards } = st.pendingAction;
+      const title = type === 'SAGE' ? '手札にする1枚は？' : '捨てさせる1枚は？';
+      choice = React.createElement(
+        'div',
+        { className: 'choice', 'data-action-state': type === 'SAGE' ? 'sage-selection' : type === 'DEATH' ? 'death-selection' : 'emperor-selection' },
+        React.createElement(
+          'div',
+          { className: 'headline' },
+          title
+        ),
+        React.createElement(
+          'div',
+          { className: 'row' },
+          cards.map(c => React.createElement(Card, { key: c.id, rank: c.rank, hidden: type === 'DEATH', onClick: () => dispatch('SELECT_CARD', { cardId: c.id }) }))
+        )
+      );
+    } else {
+      const c = st.pendingAction.targetCards[0];
+      const tp = st.players.find(p => p.id === st.pendingAction.targetId);
+      choice = React.createElement(
+        'div',
+        { className: 'choice', 'data-action-state': 'view-card' },
+        React.createElement(
+          'div',
+          { className: 'headline' },
+          J(`${tp ? tp.name : '相手'} の手札`)
+        ),
+        React.createElement(Card, { rank: c.rank }),
+        React.createElement(
+          'button',
+          { className: 'btn gold', onClick: () => dispatch('CLOSE_VIEW') },
+          '\u78BA\u8A8D'
+        )
+      );
+    }
+  }
+
+  const targetP = board && board.target ? st.players.find(p => p.name === board.target) : null;
+  const seenRank = board && board.details && board.details.type === 'see' && targetP && targetP.hand[0] ? myKnownCards[targetP.hand[0].id] : undefined;
+  let prompt = '';
+  if (playing && phase === 'DRAW') prompt = isMyTurn ? 'あなたの番' : `${turnPlayer.name} の番`;else if (playing && phase === 'PLAY') prompt = isMyTurn ? 'どちらを出す？' : `${turnPlayer.name} が考えている…`;
+
+  const arena = React.createElement(
+    'div',
+    { className: `arena has-pile ${choice ? 'choosing' : ''} ${!choice && phase === 'GAME_END' ? 'ended' : ''} ${skippable ? 'skippable' : ''}`, 'data-board-type': board && board.details ? board.details.type : '', onClick: skipWait },
+    React.createElement(
+      'span',
+      { className: 'crest' },
+      React.createElement(Sigil, null)
+    ),
+    choice ? React.createElement(
+      Fragment,
+      null,
+      board && board.resultMessage && phase === 'CARD_SELECTION' && React.createElement(
+        'div',
+        { className: 'outcome' },
+        J(board.resultMessage)
+      ),
+      choice
+    ) : phase === 'GAME_END' ? React.createElement(
+      Fragment,
+      null,
+      board && React.createElement(
+        'div',
+        { className: 'shown' },
+        React.createElement(Board, { board: board, myName: myPlayer.name })
+      ),
+      React.createElement(
+        'div',
+        { className: 'outcome' },
+        J(st.endReason)
+      ),
+      React.createElement(
+        'div',
+        { className: 'row endbar' },
+        React.createElement(
+          'div',
+          { className: 'mark', style: { letterSpacing: '.3em' } },
+          '\u6C7A\u7740'
+        ),
+        React.createElement(
+          'button',
+          { className: 'btn gold', 'data-go': 'result', onClick: e => {
+              e.stopPropagation();dispatch('SHOW_RESULT');
+            } },
+          '\u7D50\u679C\u3078'
+        )
+      )
+    ) : React.createElement(
+      Fragment,
+      null,
+      board && board.old && isMyTurn && React.createElement(
+        'div',
+        { className: 'last' },
+        J('直前：' + board.source + (board.card ? ' の' + CARD_INFO[board.card.rank].name : '') + (board.resultMessage ? '。' + board.resultMessage.replace(/\n/g, '、') : ''))
+      ),
+      board && !(board.old && isMyTurn) && React.createElement(
+        'div',
+        { className: `shown ${board.old ? 'old' : ''}`, key: board.id },
+        React.createElement(Board, { board: board, myName: myPlayer.name, seenRank: seenRank })
+      ),
+      prompt && React.createElement(
+        'div',
+        { className: 'headline' },
+        J(prompt)
+      ),
+      playing && isMyTurn && phase === 'DRAW' && React.createElement(
+        'button',
+        { className: 'btn gold', 'data-go': 'draw', onClick: () => dispatch('DRAW') },
+        '\u672D\u3092\u5F15\u304F'
+      ),
+      phase === 'WAIT_RESULT' && st.hold && playing && React.createElement(
+        'button',
+        { className: 'btn gold', 'data-go': 'next' },
+        '\u6B21\u3078'
+      ),
+      skippable && !(phase === 'WAIT_RESULT' && st.hold) && settings.enableAnimation && !st.isSkipping && React.createElement(
+        'div',
+        { className: 'hint' },
+        '\u30BF\u30C3\u30D7\u3067\u5148\u3078 \u25B8'
+      )
+    ),
+    React.createElement(
+      'div',
+      { className: 'pile' },
+      React.createElement(
+        'div',
+        null,
+        React.createElement(Card, { hidden: true, label: '\u5C71\u672D', className: `stack ${isMyTurn && phase === 'DRAW' ? 'glow' : ''}`, onClick: isMyTurn && phase === 'DRAW' ? e => {
+            e.stopPropagation();dispatch('DRAW');
+          } : undefined }),
+        '\u5C71\u672D ',
+        st.deck.length
+      ),
+      React.createElement(
+        'div',
+        null,
+        st.reincarnationCard ? React.createElement(Card, { hidden: true, label: '\u8EE2\u751F\u672D' }) : React.createElement('div', { className: 'gone' }),
+        '\u8EE2\u751F\u672D'
+      )
+    )
+  );
+
+  // --- 結果 ---
+  let result = null;
+  if (st.gameState === 'result') {
+    const draw = st.winner && st.winner.id === 'draw';
+    const won = !draw && st.winner && myPlayer && st.winner.id === myPlayer.id;
+    const sorted = [...st.players].sort((a, b) => {
+      if (!a.isOut && !b.isOut) return (b.hand[0] ? b.hand[0].rank : 0) - (a.hand[0] ? a.hand[0].rank : 0);
+      if (!a.isOut && b.isOut) return -1;if (a.isOut && !b.isOut) return 1;
+      return b.outOrder - a.outOrder;
+    });
+    let place = 1,
+        lastVal = null;
+    const ranked = sorted.map((p, i) => {
+      const val = p.isOut ? `out_${p.outOrder}` : `alive_${p.hand[0] ? p.hand[0].rank : 'none'}`;
+      if (lastVal !== null && lastVal !== val) place = i + 1;
+      lastVal = val;return { ...p, place };
+    });
+    result = React.createElement(
+      'div',
+      { className: 'result' },
+      React.createElement(
+        'div',
+        { className: 'box' },
+        React.createElement(
+          'h2',
+          { className: draw ? 'draw' : won ? '' : 'lose' },
+          draw ? '引分' : won ? '勝利' : '敗北'
+        ),
+        React.createElement(
+          'div',
+          { className: 'headline' },
+          J(st.endReason)
+        ),
+        React.createElement(
+          'div',
+          { className: 'ranks' },
+          ranked.map((p, i) => React.createElement(
+            'div',
+            { key: p.id, className: `side ${p.place === 1 ? 'first' : ''}`, style: { animationDelay: `${.25 + i * .12}s` } },
+            React.createElement(
+              'span',
+              { className: 'place' },
+              p.place,
+              '\u4F4D'
+            ),
+            React.createElement(
+              'span',
+              { className: 'tag' },
+              p.name
+            ),
+            React.createElement(
+              Flip,
+              { delay: .5 + i * .25 },
+              React.createElement(Card, { rank: p.hand[0] ? p.hand[0].rank : p.discarded.length ? p.discarded[p.discarded.length - 1].card.rank : 0, className: p.isOut ? 'dim' : '' })
+            ),
+            React.createElement(
+              'span',
+              { className: 'note' },
+              p.isOut ? '脱落' : '生存'
+            )
+          ))
+        ),
+        recordLine,
+        isGuest && React.createElement(
+          'p',
+          { className: 'note center' },
+          '\u6B21\u306E\u5BFE\u5C40\u306F\u30DB\u30B9\u30C8\u304C\u59CB\u3081\u307E\u3059'
+        ),
+        React.createElement(
+          'div',
+          { className: 'row' },
+          !isGuest && React.createElement(
+            'button',
+            { className: 'btn gold', 'data-go': 'again', onClick: () => dispatch('START_GAME') },
+            '\u3082\u3046\u4E00\u5EA6'
+          ),
+          React.createElement(
+            'button',
+            { className: 'btn', 'data-go': 'back', onClick: () => dispatch('RESTART') },
+            online ? '部屋へ戻る' : 'タイトル'
+          ),
+          React.createElement(
+            'button',
+            { className: 'btn', onClick: () => openWin({ type: 'log' }) },
+            '\u8A18\u9332'
+          )
+        )
+      )
+    );
+  }
+
+  // --- 札を選んだ窓 ---
+  let detailWin = null;
+  if (win && win.type === 'card' && myPlayer) {
+    const card = myPlayer.hand.find(c => c.id === win.id);
+    if (card) {
+      const info = CARD_INFO[card.rank];
+      const canPlay = playing && isMyTurn && phase === 'PLAY' && card.rank !== 10;
+      detailWin = React.createElement(
+        Window,
+        { title: info.name, onClose: closeWin },
+        React.createElement(
+          'div',
+          { className: 'detail' },
+          React.createElement(Card, { rank: card.rank }),
+          React.createElement(
+            'div',
+            { className: 'text' },
+            React.createElement(
+              'div',
+              { className: 'kw' },
+              info.effect
+            ),
+            React.createElement(
+              'p',
+              null,
+              J(info.text)
+            ),
+            React.createElement(
+              'div',
+              { className: 'row' },
+              canPlay && React.createElement(
+                'button',
+                { className: 'btn gold', 'data-go': 'play', onClick: () => {
+                    closeWin();dispatch('PLAY_CARD', { cardId: card.id });
+                  } },
+                '\u51FA\u3059'
+              ),
+              React.createElement(
+                'button',
+                { className: 'btn', onClick: closeWin },
+                canPlay ? 'やめる' : '閉じる'
+              )
+            )
+          )
+        )
+      );
+    }
+  }
+
+  // 死神で選んでいる間は、どちらの札か分からないように伏せる
+  const seenCard = (p, c) => phase === 'CARD_SELECTION' && st.pendingAction && st.pendingAction.type === 'DEATH' && st.pendingAction.targetId === p.id ? undefined : myKnownCards[c.id];
+
+  // --- 対局画面 ---
+  return React.createElement(
+    Fragment,
+    null,
+    React.createElement(Backdrop, null),
+    React.createElement(
+      'div',
+      { className: 'app' },
+      React.createElement(
+        'header',
+        { className: 'bar' },
+        React.createElement(
+          'span',
+          { className: 'logo-s' },
+          'DECEM'
+        ),
+        React.createElement(
+          'span',
+          { className: 'pill' },
+          '\u5C71\u672D ',
+          st.deck.length
+        ),
+        React.createElement(
+          'button',
+          { className: 'pill', onClick: () => openWin({ type: 'rules' }) },
+          '\u904A\u3073\u65B9'
+        ),
+        React.createElement(
+          'button',
+          { className: 'pill only-narrow', onClick: () => openWin({ type: 'log' }) },
+          '\u8A18\u9332'
+        ),
+        React.createElement(
+          'button',
+          { className: 'pill', 'data-go': 'sound', 'aria-pressed': soundOn, onClick: toggleSound },
+          soundOn ? '音 ON' : '音 OFF'
+        ),
+        online && netRef.current.status && React.createElement(
+          'span',
+          { className: 'pill net-status' },
+          '\u63A5\u7D9A\u3057\u76F4\u3057\u3066\u3044\u307E\u3059\u2026'
+        ),
+        React.createElement(
+          'button',
+          { className: 'pill', 'data-go': 'quit', onClick: () => openWin({ type: 'quit' }) },
+          '\u3084\u3081\u308B'
+        )
+      ),
+      React.createElement(
+        'div',
+        { className: 'main' },
+        React.createElement(
+          'div',
+          { className: 'table' },
+          React.createElement(
+            'div',
+            null,
+            React.createElement(
+              'div',
+              { className: 'seats' },
+              opponents.map(p => {
+                const aim = myChoice && phase === 'TARGET_SELECTION' && !p.isOut;
+                return React.createElement(
+                  'div',
+                  { key: p.id, className: `seat ${turnPlayer && turnPlayer.id === p.id && phase !== 'GAME_END' ? 'turn' : ''} ${p.isOut ? 'out' : ''} ${aim ? 'aim' : ''}`,
+                    role: aim ? 'button' : undefined, tabIndex: aim ? 0 : undefined, onClick: aim ? () => pick(p.id) : undefined,
+                    onKeyDown: aim ? e => {
+                      if (e.key === 'Enter') pick(p.id);
+                    } : undefined },
+                  React.createElement(
+                    'div',
+                    { className: 'who' },
+                    p.name,
+                    p.isProtected && React.createElement(Icon, { name: 'shield' })
+                  ),
+                  React.createElement(
+                    'div',
+                    { className: 'row holding', style: { flexWrap: 'nowrap', gap: '.25rem' } },
+                    p.hand.map(c => phase === 'GAME_END' ? React.createElement(
+                      Flip,
+                      { key: c.id, delay: .4 },
+                      React.createElement(Card, { rank: c.rank })
+                    ) : React.createElement(Card, { key: c.id, rank: seenCard(p, c), hidden: seenCard(p, c) === undefined, seen: seenCard(p, c) !== undefined }))
+                  ),
+                  React.createElement(Chips, { discards: p.discarded }),
+                  p.isOut && React.createElement(
+                    'span',
+                    { className: 'stamp' },
+                    '\u8131\u843D'
+                  ),
+                  st.say && st.say[p.id] && phase !== 'GAME_END' && React.createElement(
+                    'span',
+                    { className: 'say', key: st.say[p.id].id },
+                    J(st.say[p.id].text)
+                  )
+                );
+              })
+            ),
+            React.createElement(
+              'div',
+              { className: 'ticker only-narrow' },
+              J(logs[logs.length - 1])
+            )
+          ),
+          arena,
+          myPlayer && React.createElement(
+            'div',
+            { className: `me ${isMyTurn && phase !== 'GAME_END' ? 'turn' : ''} ${myPlayer.isOut ? 'out' : ''}` },
+            React.createElement(
+              'div',
+              { className: 'meta' },
+              React.createElement(
+                'div',
+                { className: 'who' },
+                myPlayer.name,
+                myPlayer.isProtected && React.createElement(Icon, { name: 'shield' })
+              ),
+              React.createElement(
+                'div',
+                { className: 'label' },
+                '\u6368\u3066\u672D'
+              ),
+              React.createElement(Chips, { discards: myPlayer.discarded, mine: true })
+            ),
+            React.createElement(
+              'div',
+              { className: 'hand' },
+              myPlayer.hand.map(card => React.createElement(Card, { key: card.id, rank: card.rank, className: `hand-card ${isMyTurn && phase === 'PLAY' && card.rank !== 10 ? 'glow' : ''}`,
+                onClick: () => openWin({ type: 'card', id: card.id }) }))
+            ),
+            React.createElement(
+              'div',
+              { className: 'status' },
+              isMyTurn && !myPlayer.isOut && phase !== 'GAME_END' && React.createElement(
+                'span',
+                { className: 'badge' },
+                '\u3042\u306A\u305F\u306E\u756A'
+              ),
+              myPlayer.isOut && React.createElement(
+                'span',
+                { className: 'badge red' },
+                '\u8131\u843D'
+              ),
+              playing && !online && myPlayer.isOut && !st.isSkipping && phase !== 'GAME_END' && React.createElement(
+                'button',
+                { className: 'btn', 'data-go': 'skip', onClick: () => dispatch('SKIP_TO_END') },
+                '\u7D50\u672B\u3078'
+              )
+            )
+          )
+        ),
+        React.createElement(
+          'aside',
+          { className: 'chron' },
+          React.createElement(
+            'h3',
+            null,
+            '\u8A18\u9332'
+          ),
+          React.createElement(Logs, { logs: logs, boxRef: logRef })
+        )
+      )
+    ),
+    React.createElement(EffectOverlay, { effect: st.currentEffect, onComplete: clearEffect }),
+    result,
+    rulesWin,
+    detailWin,
+    win && win.type === 'howto' && React.createElement(
+      Window,
+      { title: '\u904A\u3073\u65B9', onClose: closeWin },
+      React.createElement(HowTo, null),
+      React.createElement(
+        'p',
+        { className: 'note center' },
+        J('手札を押すと、効果を読んでから出せる。')
+      ),
+      React.createElement(
+        'div',
+        { className: 'row' },
+        React.createElement(
+          'button',
+          { className: 'btn gold', 'data-go': 'begin', onClick: closeWin },
+          '\u59CB\u3081\u308B'
+        )
+      )
+    ),
+    win && win.type === 'log' && React.createElement(
+      Window,
+      { title: '\u8A18\u9332', onClose: closeWin },
+      React.createElement(Logs, { logs: logs })
+    ),
+    win && win.type === 'quit' && React.createElement(
+      Window,
+      { title: '\u5BFE\u5C40\u3092\u3084\u3081\u308B\uFF1F', onClose: closeWin },
+      React.createElement(
+        'div',
+        { className: 'row' },
+        React.createElement(
+          'button',
+          { className: 'btn', 'data-go': 'quit-yes', onClick: () => {
+              closeWin();if (isGuest) leaveRoom();else dispatch('RESTART');
+            } },
+          '\u3084\u3081\u308B'
+        ),
+        React.createElement(
+          'button',
+          { className: 'btn gold', onClick: closeWin },
+          '\u7D9A\u3051\u308B'
+        )
+      )
+    )
+  );
+};
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(App, null));
+  })();
+  </script>
+</body>
+</html>

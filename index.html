@@ -8,8 +8,12 @@
   <meta name="description" content="10種の札で読み合う、心理戦カードゲーム。1人でも、友だちとでも。">
   <meta property="og:title" content="DECEM">
   <meta property="og:description" content="10種の札で読み合う、心理戦カードゲーム。1人でも、友だちとでも。">
-  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="lib/react.production.min.js"></script>
+  <script src="lib/react-dom.production.min.js"></script>
+  <script>
+    // lib が無い場所（1つのファイルだけで開いたとき）は外から読む
+    if (!window.React || !window.ReactDOM) document.write('<script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"><\/script><script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"><\/script>');
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Shippori+Mincho+B1:wght@600;800&display=swap" rel="stylesheet">
   <style>
@@ -131,10 +135,12 @@
       box-shadow: 0 0 0 10px transparent, 0 0 0 11px rgba(216, 179, 106, .12), inset 0 0 40px rgba(216, 179, 106, .08); pointer-events: none; }
     .arena > * { position: relative; }
     .arena.skippable { cursor: pointer; }
-    .arena .card { --w: max(2.6rem, min(21cqw, calc((100cqh - 9rem) * .66), 9.5rem)); }
+    .arena .card { --w: max(2.6rem, min(21cqw, calc((100cqh - 7.6rem) * .66), 9.5rem)); }
     .arena.choosing .card { --w: max(2.6rem, min(18cqw, calc((100cqh - 7rem) * .66), 8rem)); }
+    .shown .outcome { margin-top: -.9rem; z-index: 5; }
     .arena.ended { gap: .25rem; }
     .arena.ended .card { --w: max(2.2rem, min(18cqw, calc((100cqh - 12.5rem) * .66), 8rem)); }
+    .arena.ended .finale .card { --w: max(2.2rem, min(18cqw, calc((100cqh - 8.6rem) * .66), 8rem)); }
     .endbar { align-items: center; gap: 1rem; }
     .shown { display: flex; flex-direction: column; align-items: center; gap: .4rem; }
     .headline { font: 800 clamp(.85rem, 2.4vh, 1.15rem)/1.5 var(--serif); color: var(--gold2); text-align: center; letter-spacing: .06em; text-shadow: 0 2px 8px #000; }
@@ -147,21 +153,29 @@
     .tag { font: 800 .8rem var(--serif); padding: .05rem .8rem; border-radius: 99px; border: 1px solid var(--line); background: rgba(8, 5, 14, .85); white-space: nowrap; }
     .mark { min-width: 3.2rem; text-align: center; font: 800 clamp(1.2rem, 4vh, 2.2rem)/1.2 var(--logo); color: var(--gold2); text-shadow: 0 0 16px rgba(246, 200, 90, .7); animation: pop .4s both; white-space: nowrap; }
     .mark small { display: block; font: 800 .8rem var(--serif); color: var(--ink); text-shadow: none; }
+    .mark.ask { font-size: clamp(1.8rem, min(7vh, 10vw), 3.6rem); }
+    .mark.miss { color: #a9b4d8; text-shadow: none; }
+    .mark.miss small { white-space: nowrap; }
     .mark.hit small { color: #ff9a8c; font-size: 1.1rem; }
     @keyframes pop { from { scale: .2; opacity: 0; } 70% { scale: 1.18; } }
     .from-l { animation: fromL .55s cubic-bezier(.2, .8, .25, 1) both; }
     .from-r { animation: fromR .55s cubic-bezier(.2, .8, .25, 1) both; }
     @keyframes fromL { from { transform: translateX(-35vw) rotate(-12deg); opacity: 0; } }
     @keyframes fromR { from { transform: translateX(35vw) rotate(12deg); opacity: 0; } }
-    .lost { animation: lost .8s 1.15s forwards; }
+    .lost { animation: lost .6s 1.3s forwards; }
+    [data-board-type=emperor] .lost { animation-delay: .35s; }
+    .finale .lost, .finale .won { animation-delay: 0s; }
+    .finale { gap: clamp(.5rem, 2.4vw, 1.6rem); }
     @keyframes lost { to { filter: grayscale(1) brightness(.5); transform: rotate(8deg) scale(.9); } }
-    .won { animation: won .8s 1.15s forwards; }
+    .won { animation: won .6s 1.3s forwards; }
     .flip { position: relative; perspective: 600px; }
     .flip > .front { animation: flipIn .25s var(--d) ease-out both; }
     .flip > .rear { position: absolute; inset: 0; animation: flipOut .25s calc(var(--d) - .25s) ease-in forwards; }
     @keyframes flipIn { from { transform: rotateY(90deg); } }
     @keyframes flipOut { to { transform: rotateY(90deg); } }
-    .suspense + .outcome { animation-delay: 1.1s; }
+    .now .from-l, .now .from-r, .now .flip > *, .now .lost, .now .won { animation-duration: .01s; animation-delay: 0s; }
+    .fast .flip { --d: .25s !important; }
+    .fast .lost, .fast .won { animation-delay: .3s; }
     .old .flip > *, .old .lost, .old .won { animation-duration: 0s; animation-delay: 0s; }
     .say { position: absolute; left: 50%; top: 1.7rem; translate: -50% 0; z-index: 8; width: max-content; max-width: 96%; padding: .15rem .55rem; border-radius: .7rem;
       background: #f4ecd8; color: #2a1d08; font: 800 .78rem/1.4 var(--serif); text-align: center; box-shadow: 0 3px 10px rgba(0, 0, 0, .6); animation: pop .35s .5s both, hush .4s 3.6s forwards; pointer-events: none; }
@@ -171,7 +185,7 @@
     @keyframes won { to { box-shadow: 0 0 0 2px var(--gold2), 0 0 34px 6px rgba(246, 200, 90, .7); transform: scale(1.07); } }
     .old { opacity: .62; }
     .old .from-l, .old .from-r, .old .mark, .old .outcome { animation-duration: 0s; animation-delay: 0s; }
-    .hint { position: absolute !important; left: 50%; translate: -50% 0; white-space: nowrap; bottom: .4rem; font-size: .85rem; color: var(--gold2); animation: blink 1.4s ease-in-out infinite; }
+    .hint { position: absolute !important; right: .8rem; white-space: nowrap; bottom: .5rem; font-size: .85rem; color: var(--gold2); animation: blink 1.4s ease-in-out infinite; }
     @keyframes blink { 50% { opacity: .35; } }
 
     .btn { border: 1px solid var(--line); background: linear-gradient(#2c2342, #1a1429); border-radius: .6rem; padding: .45rem 1.3rem;
@@ -182,6 +196,9 @@
     .btn.gold { background: linear-gradient(#f6e2a8, #c9973f 55%, #a5762a); color: #2a1a05; border-color: #fff0c4; box-shadow: 0 4px 18px rgba(216, 165, 70, .35); }
     .row { display: flex; gap: .5rem; justify-content: center; flex-wrap: wrap; }
     .choice { display: flex; flex-direction: column; align-items: center; gap: .55rem; width: 100%; animation: up .3s both; }
+    .choice.aiming { flex-direction: row; justify-content: center; gap: clamp(.8rem, 4vw, 2rem); }
+    .arena .aiming .card { --w: max(2.6rem, min(24cqw, calc((100cqh - 2.4rem) * .66), 8rem)); }
+    .ask-who { display: flex; flex-direction: column; gap: .7rem; min-width: 0; }
     .numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; width: min(30rem, 100%); }
     .numbers .btn { padding: .25rem 0; display: flex; flex-direction: column; align-items: center; line-height: 1.25; letter-spacing: 0; }
     .numbers b { font: 800 1.15rem var(--logo); color: var(--gold2); }
@@ -204,14 +221,16 @@
     .me .chips { justify-content: flex-start; }
     .me .label { font-size: .66rem; color: var(--mute); margin: .25rem 0 .15rem; }
     .hand { display: flex; gap: clamp(.5rem, 2vw, 1.1rem); justify-content: center; min-width: min(14rem, 44vw); }
-    .hand .card { --w: min(23vw, 17vh, 9rem); animation: deal .4s both; }
+    .hand { --hw: min(23vw, 17vh, 9rem); }
+    .hand.keep { min-height: calc(var(--hw) * 1.5); }
+    .hand .card { --w: var(--hw); animation: deal .4s both; }
     @keyframes deal { from { transform: translateY(30px) rotate(6deg); opacity: 0; } }
     .status { display: flex; flex-direction: column; align-items: flex-end; gap: .35rem; font-size: .75rem; }
     .badge { background: var(--gold); color: #261802; font-weight: 800; border-radius: 99px; padding: .1rem .6rem; white-space: nowrap; }
     .badge.red { background: #6d1f24; color: #ffd2cd; }
 
     /* 効果の帯 */
-    .fx { position: fixed; inset: 0; z-index: 60; pointer-events: none; display: grid; place-items: center; overflow: hidden; }
+    .fx { position: fixed; inset: 0; z-index: 60; cursor: pointer; display: grid; place-items: center; overflow: hidden; }
     .fx::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, var(--tint), transparent 65%); animation: flash 1.1s both; }
     .fx .band { position: relative; width: 100%; text-align: center; padding: .5rem 0 .7rem; color: #fff8e6;
       background: linear-gradient(90deg, transparent, rgba(6, 4, 11, .92) 20% 80%, transparent);
@@ -261,6 +280,7 @@
     .detail { display: flex; gap: 1.1rem; align-items: center; }
     .detail .card { --w: min(38vw, 34vh, 12.5rem); }
     .detail .text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6rem; }
+    .detail .other { font-size: .78rem; line-height: 1.6; color: var(--mute); border-top: 1px solid var(--line); padding-top: .5rem; }
     .detail .kw { font: 800 1.35rem var(--serif); color: var(--gold2); letter-spacing: .15em; }
     .detail p { margin: 0; line-height: 1.8; font-size: .95rem; }
     .list { display: flex; flex-direction: column; gap: .45rem; }
@@ -333,8 +353,10 @@
       .pill { padding: .2rem .55rem; font-size: .75rem; }
       .detail { flex-direction: column; text-align: center; }
       .duel { gap: .5rem; }
-      .duel .card { max-width: 19cqw; }
-      .arena .card { --w: max(2.4rem, min(21cqw, calc((100cqh - 11.5rem) * .66), 9.5rem)); }
+      .duel .card { max-width: 27cqw; }
+      .duel.three .card { max-width: 20cqw; }
+      .duel.finale .card { max-width: 21cqw; }
+      .arena .card { --w: max(2.4rem, min(27cqw, calc((100cqh - 8.4rem) * .66), 9.5rem)); }
       .ranks .side { padding: .35rem .2rem; }
       .ranks .tag { padding: .05rem .35rem; font-size: .7rem; }
     }
@@ -355,6 +377,7 @@
       .arena .card, .arena.choosing .card { --w: max(2rem, min(calc((100cqh - 2.4rem) * .66), 4.6rem)); }
       .shown { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: .8rem; }
       .outcome { max-width: 15rem; }
+      .shown .outcome { margin-top: 0; }
       .choice { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: .4rem .8rem; }
       .headline { font-size: .8rem; }
       .outcome { font-size: .75rem; padding: .05rem .8rem; }
@@ -363,7 +386,7 @@
       .numbers { grid-template-columns: repeat(10, minmax(0, 1fr)); width: 100%; }
       .numbers i { display: none; }
       .me { padding: .2rem .6rem; border-radius: .7rem; }
-      .hand .card { --w: 3.6rem; }
+      .hand { --hw: 3.6rem; }
       .pile { display: none; }
       .title-box { flex-direction: row; flex-wrap: wrap; justify-content: center; width: min(46rem, 100%); }
       .title-box .hero { display: flex; flex-direction: column; align-items: center; gap: .5rem; width: 16rem; }
@@ -380,13 +403,23 @@
       .seat { --sw: min(12vw, 6.5vh); gap: .15rem; padding: .2rem; }
       .chips.some::before, .chip small { display: none; }
       .chip { width: 1.1rem; height: 1.4rem; font-size: .7rem; }
-      .hand .card { --w: min(21vw, 12vh); }
+      .hand { --hw: min(21vw, 12vh); }
       .me { padding: .3rem .6rem; row-gap: .2rem; }
       .ticker { display: none; }
       .arena { gap: .25rem; }
       .arena.has-pile { padding-bottom: 3.2rem; }
       .arena .pile .card, .pile .gone { --w: 1.7rem; width: 1.7rem; }
       .outcome { font-size: .8rem; line-height: 1.4; }
+    }
+
+    /* 背の低い横画面：席と手札を詰めて、場の札を大きく。「次へ」は右下へ */
+    @media (min-width: 621px) and (max-height: 700px) and (min-height: 561px) {
+      .seat { --sw: min(9vw, 7vh); gap: .15rem; padding: .25rem .3rem; }
+      .chips.some::before { display: none; }
+      .chip { height: 1.8rem; }
+      .hand { --hw: 13vh; }
+      .me { padding: .3rem .8rem; }
+      .arena > [data-go=next] { position: absolute; right: .8rem; bottom: .6rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -469,7 +502,7 @@ const { useState, useEffect, useRef, useCallback, Fragment } = React;
 
 // --- 定数定義 ---
 const CARD_INFO = {
-  1: { rank: 1, name: '少年', effect: '革命', count: 2, tint: '#a92f39', text: '場で1枚目は何も起きない。2枚目は、誰が出しても公開処刑。' },
+  1: { rank: 1, name: '少年', effect: '革命', count: 2, tint: '#a92f39', text: '場で1枚目は何も起きない。2枚目は、誰が出しても皇帝と同じ効果（英雄は転生できる）。' },
   2: { rank: 2, name: '兵士', effect: '捜査', count: 2, tint: '#7b6f5c', text: '相手の数字を言い当てれば、脱落させる。' },
   3: { rank: 3, name: '占師', effect: '透視', count: 2, tint: '#8a3da4', text: '相手の手札を見る。' },
   4: { rank: 4, name: '乙女', effect: '守護', count: 2, tint: '#b84d77', text: '次の自分の手番まで、相手の効果を受けない。' },
@@ -728,7 +761,7 @@ const Window = ({ title, onClose, children }) => React.createElement(
   )
 );
 
-const HowTo = () => React.createElement(
+const HowTo = ({ full }) => React.createElement(
   'ul',
   { className: 'howto' },
   React.createElement(
@@ -750,13 +783,18 @@ const HowTo = () => React.createElement(
     'li',
     { className: 'sub' },
     J('目の印は中身を知っている札。盾は守護中。転生札は英雄の復活用。')
+  ),
+  full && React.createElement(
+    'li',
+    { className: 'sub' },
+    J('山札切れで同じ数字なら引き分け。山札が0枚のとき、死神・皇帝・2枚目の少年は不発。捨てさせられた少年は、1枚目に数えない。')
   )
 );
 
 const CardList = ({ left }) => React.createElement(
   'div',
   { className: 'list' },
-  React.createElement(HowTo, null),
+  React.createElement(HowTo, { full: true }),
   RANKS.map(r => React.createElement(
     'div',
     { className: 'item', key: r },
@@ -841,6 +879,32 @@ const SOUNDS = {
   rebirth: () => {
     [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .15 + i * .11, .8, 'triangle', .11));
   },
+  hit: () => {
+    noise(0, .12, .7, 3000, 500);tone(110, 0, .6, 'sawtooth', .16, 50);tone(784, .06, .5, 'triangle', .12);
+  },
+  miss: () => {
+    tone(330, 0, .16, 'triangle', .13, 290);tone(247, .15, .3, 'triangle', .13, 210);
+  },
+  guard: () => {
+    [1318, 1975, 2794].forEach((f, i) => tone(f, 0, .7 - i * .15, 'sine', .1 - i * .02));noise(0, .05, .5, 5200, 3000);
+  },
+  draw: () => {
+    noise(0, .13, .22, 1400, 3600);
+  },
+  turn: () => {
+    tone(659, 0, .35, 'sine', .09);tone(988, .12, .5, 'sine', .08);
+  },
+  death: () => {
+    tone(98, 0, 1.1, 'sine', .24, 62);tone(147, .1, .9, 'triangle', .1, 92);noise(0, .9, .22, 500, 140);
+  },
+  duel: () => {
+    [0, .16].forEach(a => {
+      noise(a, .1, .55, 4800, 2200);tone(1760, a, .25, 'square', .035, 1500);
+    });
+  },
+  even: () => {
+    [440, 440].forEach((f, i) => tone(f, i * .28, .5, 'triangle', .12));
+  },
   out: () => {
     tone(160, 0, .5, 'triangle', .25, 55);noise(0, .2, .3, 400, 100);
   },
@@ -871,17 +935,17 @@ const Logs = ({ logs, boxRef }) => React.createElement(
   ))
 );
 
-const EffectOverlay = ({ effect, onComplete }) => {
+const EffectOverlay = ({ effect, onComplete, onSkip }) => {
   useEffect(() => {
     if (!effect) return;
-    const t = setTimeout(onComplete, [1, 9, 10].includes(effect.rank) ? 2000 : 1400);
+    const t = setTimeout(onComplete, cutMs(effect.rank));
     return () => clearTimeout(t);
   }, [effect && effect.id, onComplete]);
   if (!effect) return null;
   const info = CARD_INFO[effect.rank];
   return React.createElement(
     'div',
-    { className: `fx k${effect.rank} ${[1, 9, 10].includes(effect.rank) ? 'big' : ''}`, key: effect.id, style: { '--tint': info.tint }, 'aria-hidden': 'true' },
+    { className: `fx k${effect.rank} ${[1, 9, 10].includes(effect.rank) ? 'big' : ''}`, key: effect.id, style: { '--tint': info.tint }, 'aria-hidden': 'true', onClick: onSkip },
     React.createElement(Card, { rank: effect.rank, className: 'cutin' }),
     React.createElement(
       'div',
@@ -901,7 +965,7 @@ const EffectOverlay = ({ effect, onComplete }) => {
 };
 
 // 場に出た札と、その結果
-const Board = ({ board, myName, seenRank }) => {
+const Board = ({ board, myName, seenRank, open = true }) => {
   const d = board && board.details || {};
   const side = (name, cards, cls) => React.createElement(
     'div',
@@ -925,7 +989,7 @@ const Board = ({ board, myName, seenRank }) => {
           lose = d.result === 'target';
     const duelCard = (rank, visible, cls) => visible ? React.createElement(
       Flip,
-      null,
+      { delay: 1 },
       React.createElement(Card, { rank: rank, className: cls })
     ) : React.createElement(Card, { hidden: true, className: cls });
     left = side(board.source, duelCard(d.sourceRank, d.sourceVisible, win ? 'won' : 'lost'), 'from-l');
@@ -936,14 +1000,14 @@ const Board = ({ board, myName, seenRank }) => {
       React.createElement(
         'small',
         null,
-        d.result === 'draw' ? '相打ち' : '対決'
+        open && d.result === 'draw' ? '相打ち' : '対決'
       )
     );
     right = side(board.target, duelCard(d.targetRank, d.targetVisible, lose ? 'won' : 'lost'), 'from-r');
   } else if (d.type === 'exchange') {
     const mine = name => name === myName && d.got ? React.createElement(
       Flip,
-      { delay: .6 },
+      { delay: .75 },
       React.createElement(Card, { rank: d.got })
     ) : React.createElement(Card, { hidden: true });
     left = side(board.source, mine(board.source), 'from-r');
@@ -968,18 +1032,28 @@ const Board = ({ board, myName, seenRank }) => {
         React.createElement(Card, { rank: c.rank })
       ));else if (d.type === 'emperor' && d.discardedRank) cards = React.createElement(Card, { rank: d.discardedRank, className: 'lost' });else if (d.type === 'death' && board.target === myName && d.discardedRank) cards = React.createElement(Card, { rank: d.discardedRank });else if (d.type === 'death_target') cards = [React.createElement(Card, { key: 'a', hidden: true }), React.createElement(Card, { key: 'b', hidden: true })];else if (d.type === 'guess' && d.isHit) cards = React.createElement(
         Flip,
-        null,
+        { delay: .95 },
         React.createElement(Card, { rank: d.number, className: 'lost' })
       );else if (seenRank) cards = React.createElement(Card, { rank: seenRank, seen: true });
       right = side(board.target, cards, 'from-r');
-      if (d.type === 'guess') mark = React.createElement(
+      if (d.type === 'guess') mark = !open ? React.createElement(
         'div',
-        { className: `mark ${d.isHit ? 'hit' : ''}` },
+        { className: 'mark ask', key: 'ask' },
         d.number,
+        '\uFF1F',
         React.createElement(
           'small',
           null,
-          d.isHit ? '的中' : '外れ'
+          CARD_INFO[d.number].name
+        )
+      ) : React.createElement(
+        'div',
+        { className: `mark ${d.isHit ? 'hit' : 'miss'}`, key: 'hit' },
+        d.isHit ? d.number : '✕',
+        React.createElement(
+          'small',
+          null,
+          d.isHit ? '的中' : `${d.number} ${CARD_INFO[d.number].name}`
         )
       );else if (d.type === 'miss') mark = React.createElement(
         'div',
@@ -1007,16 +1081,44 @@ const Board = ({ board, myName, seenRank }) => {
     null,
     React.createElement(
       'div',
-      { className: `duel ${d.type === 'battle' || d.type === 'guess' ? 'suspense' : ''}` },
+      { className: `duel ${['emperor_target', 'death_target'].includes(d.type) ? 'three' : ''}` },
       left,
       mark,
       right
     ),
-    board.resultMessage && React.createElement(
+    open && board.resultMessage && React.createElement(
       'div',
       { className: 'outcome', key: board.resultMessage },
       J(board.resultMessage)
     )
+  );
+};
+
+// 山札切れの数字くらべ：生き残りの札を伏せて並べ、小さい順にめくる
+const Finale = ({ players, open }) => {
+  const order = players.slice().sort((a, b) => a.hand[0].rank - b.hand[0].rank),
+        top = order[order.length - 1].hand[0].rank;
+  return React.createElement(
+    'div',
+    { className: 'duel finale' },
+    players.map(p => React.createElement(
+      'div',
+      { className: 'side', key: p.id },
+      React.createElement(
+        'span',
+        { className: 'tag' },
+        p.name
+      ),
+      React.createElement(
+        'div',
+        { className: 'cards' },
+        React.createElement(
+          Flip,
+          { delay: finaleStep(order.indexOf(p), order.length) },
+          React.createElement(Card, { rank: p.hand[0].rank, className: !open ? '' : p.hand[0].rank === top ? 'won' : 'lost' })
+        )
+      )
+    ))
   );
 };
 
@@ -1175,14 +1277,15 @@ const shuffleCards = cards => {
 // 進行はすべてホストの端末で行い、参加者には「その人に見えてよい情報」だけを送る。参加者は操作だけを送り返す
 const NET_PAGES_URL = 'https://mmluy11714-glitch.github.io/decem/';
 const NET_PREFIX = 'decem-room-';
-const NET_PROTO = 1; // 送り合う中身の形を変えたら1つ上げる（版の違う端末は入れない）
+const NET_PROTO = 2; // 送り合う中身の形を変えたら1つ上げる（版の違う端末は入れない）
 const NET_MAX = 4;
 const NET_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 見間違えやすい 0/O・1/I/L を除く
 const netRandom = n => Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b => NET_CHARS[b % NET_CHARS.length]).join('');
 const netRoomCode = text => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 const netUrl = room => (location.protocol.indexOf('http') === 0 ? location.origin + location.pathname : NET_PAGES_URL) + '?room=' + room;
-const netUniqueName = (name, used) => {
-  const base = String(name || '').trim().slice(0, 10) || '参加者';
+const netUniqueName = (name, used, fallback) => {
+  const typed = String(name || '').trim().slice(0, 10),
+        base = typed && typed !== 'あなた' ? typed : fallback || '参加者'; // 「あなた」は相手の画面で意味が変わる
   let out = base;for (let i = 2; used.indexOf(out) >= 0; i++) out = base.slice(0, 8) + i;
   return out;
 };
@@ -1190,6 +1293,7 @@ const netScript = src => new Promise((ok, ng) => {
   const el = document.createElement('script');el.src = src;el.onload = ok;el.onerror = ng;document.head.appendChild(el);
 });
 const netLoadPeer = () => window.Peer ? Promise.resolve() : netScript('lib/peerjs.min.js').catch(() => netScript('https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'));
+const NET_IDLE = window.__netIdle || 75000; // 参加者がこれだけ何もしなければ、ホストに代打を勧める
 const NET_ALIVE = window.__netAlive || 15000; // これだけ便りがなければ切れたとみなす
 
 // on: { change, view, act, away, back, closed }
@@ -1275,7 +1379,7 @@ const createNet = on => {
 
   N.host = async myName => {
     N.role = 'host';N.room = netRandom(6);
-    N.members = [{ self: true, token: 'host', name: netUniqueName(myName, []), online: true }];
+    N.members = [{ self: true, token: 'host', name: netUniqueName(myName, [], 'ホスト'), online: true }];
     say('部屋を開いています…');
     try {
       await netLoadPeer();
@@ -1460,9 +1564,49 @@ const netView = (s, id, gameId) => {
     reincarnationCard: s.reincarnationCard ? {} : null, discardPile: s.discardPile.map(d => old(d, d.playerId)),
     logs: s.logs.map(l => logFor(l, id)), pendingAction: pending, winner: s.winner && { id: s.winner.id, name: s.winner.name }, endReason: s.endReason,
     actionBoard: board, isSkipping: s.isSkipping, say: s.say, fx: (s.fx || []).slice(-6),
-    players: s.players.map(p => ({ id: p.id, name: p.name, isCpu: p.isCpu, human: p.human, isOut: p.isOut, outOrder: p.outOrder, isProtected: p.isProtected, isSage: p.isSage,
+    players: s.players.map(p => ({ id: p.id, name: p.name, isCpu: p.isCpu, human: p.human, isOut: p.isOut, outOrder: p.outOrder, isProtected: p.isProtected, isSage: p.isSage, fell: p.fell,
       hand: p.hand.map((c, i) => face(c, i, p)), discarded: p.discarded.map(d => old(d, p.id)), knownCards: p.id === id ? known : {} }))
   };
+};
+
+// --- 演出の順番 ---
+// カットインが消える → 伏せたまま間を置く → めくれる → 結果の文・脱落の印・音・記録。
+// 結果が先に分からないよう、めくれるまでは席と記録を直前の様子（veil）で見せる
+const cutMs = rank => [1, 9, 10].includes(rank) ? 2000 : 1400;
+const finaleStep = (i, n) => .6 + i * .7 + (i === n - 1 ? .7 : 0); // 数字くらべ：i枚目がめくれる時刻（秒）
+const stepKey = s => {
+  const b = s.actionBoard;return `${b ? b.id : ''}|${b && b.details ? b.details.type : ''}|${s.phase}`;
+};
+const suspenseMs = (s, myId) => {
+  const d = s.actionBoard && s.actionBoard.details,
+        alive = s.players.filter(p => !p.isOut).length;
+  if (s.phase === 'GAME_END') return s.deck.length === 0 && alive > 1 ? finaleStep(alive - 1, alive) * 1000 + 350 : 0;
+  if (!d) return 0;
+  if (s.phase === 'WAIT_RESULT') return { battle: 1300, guess: 1000, exchange: 1000, emperor: 700, death: 700 }[d.type] || 0;
+  return s.phase === 'CARD_SELECTION' && d.type === 'emperor_target' && s.players[s.turnIndex].id !== myId ? 1250 : 0;
+};
+const snapshot = (s, lead) => ({ logLen: s.logs.length + lead, say: s.say, discardPile: s.discardPile.slice(), late: [],
+  players: s.players.map(p => ({ ...p, hand: p.hand.slice(), discarded: p.discarded.map(d => ({ ...d })), knownCards: { ...p.knownCards } })) });
+const LOG_LEAD = { SELECT_TARGET: 1, SELECT_NUMBER: 1, SELECT_CARD: 0 }; // 先に見せてよい記録の行数（「AからB」「宣言」）
+const pushFx = (s, e) => {
+  if (s.currentEffect) (s.effectQueue = s.effectQueue || []).push(e);else s.currentEffect = e;
+};
+const dropVeil = (ref, redraw, only) => {
+  const s = ref.current,
+        v = s.veil;
+  if (!v || only && v !== only) return;
+  s.veil = null;redraw();
+  if (!v.late.length) return;
+  const late = s.lateFx = v.late; // 転生のカットインは、めくれた札を見せてから
+  setTimeout(() => {
+    const n = ref.current;if (n.lateFx !== late) return;
+    n.lateFx = null;n.now = stepKey(n);late.forEach(e => pushFx(n, e));redraw();
+  }, 900);
+};
+const armVeil = (ref, redraw) => {
+  const v = ref.current.veil;
+  if (!v || v.armed || ref.current.currentEffect) return;
+  v.armed = true;setTimeout(() => dropVeil(ref, redraw, v), v.ms);
 };
 
 // --- メインアプリケーション ---
@@ -1517,11 +1661,18 @@ const App = () => {
       const next = { ...view, seenFx: view.fx.map(e => e.id), effectQueue: same ? s.effectQueue || [] : [], currentEffect: same ? s.currentEffect : null, timer: null, waitDone: null };
       if (same && s.gameState === 'result') next.gameState = 'result';
       if (same && s.gameState === 'setting' && view.phase === 'GAME_END') next.gameState = 'setting';
-      if (settingsRef.current.enableAnimation) view.fx.filter(e => (seen || []).indexOf(e.id) < 0).forEach(e => {
-        if (next.currentEffect) next.effectQueue.push(e);else next.currentEffect = e;
+      const anim = settingsRef.current.enableAnimation,
+            fresh = view.fx.filter(e => (seen || []).indexOf(e.id) < 0);
+      next.veil = null;next.now = same ? s.now : '';next.lateFx = same ? s.lateFx : null;
+      if (anim && same) {
+        const ms = suspenseMs(next, view.meId);
+        if (s.veil && stepKey(s) === stepKey(next)) next.veil = s.veil;else if (ms && stepKey(s) !== stepKey(next)) next.veil = { ...snapshot(s, view.phase === 'GAME_END' || view.actionBoard && ['emperor', 'death'].includes((view.actionBoard.details || {}).type) ? 0 : 1), ms, finale: view.phase === 'GAME_END' };
+      }
+      if (anim) fresh.forEach(e => {
+        if (e.late && next.veil) next.veil.late.push(e);else pushFx(next, e);
       });
       if (!same && winRef.current) closeRef.current();
-      stateRef.current = next;forceRender();
+      stateRef.current = next;armVeil(stateRef, forceRender);forceRender();
     },
     lobby: () => {
       const s = stateRef.current;if (s.gameState === 'playing' && s.phase !== 'GAME_END') {
@@ -1533,6 +1684,12 @@ const App = () => {
     },
     // ホスト：参加者の操作・出入り
     act: (m, type, payload) => {
+      const p = m.benched && stateRef.current.players.find(o => o.id === m.seat);
+      if (p) {
+        m.benched = false;if (p.isCpu && netRef.current.playing) {
+          p.isCpu = false;stateRef.current.logs.push(`${p.name} が戻った`);forceRender();
+        }
+      }
       if (m.seat && netLegal(stateRef.current, m.seat, type, payload)) dispatchRef.current(type, payload);
     },
     away: (m, bye) => {
@@ -1546,7 +1703,7 @@ const App = () => {
       }
     },
     back: m => {
-      clearTimeout(m.timer);
+      clearTimeout(m.timer);m.benched = false;
       const p = m.seat && stateRef.current.players.find(o => o.id === m.seat);
       if (p && p.isCpu && netRef.current.playing) {
         p.isCpu = false;stateRef.current.logs.push(`${p.name} が戻った`);
@@ -1589,6 +1746,29 @@ const App = () => {
     } catch (e) {}
     return () => window.removeEventListener('beforeunload', bye);
   }, []);
+  // ホスト：参加者が何もしないまま時間がたったら、代打の釦を出す
+  const idleRef = useRef({ key: '', timer: null });
+  const waiting = () => {
+    const net = netRef.current,
+          s = stateRef.current,
+          p = s.players[s.turnIndex];
+    if (!net || net.role !== 'host' || !net.playing || s.gameState !== 'playing' || !p || p.isCpu || ['WAIT_RESULT', 'GAME_END'].includes(s.phase)) return null;
+    const m = net.members.find(o => !o.self && o.seat === p.id);
+    return m ? { m, p, key: `${s.gameNo}_${p.id}_${s.phase}_${s.discardPile.length}` } : null;
+  };
+  useEffect(() => {
+    const w = waiting(),
+          key = w ? w.key : '',
+          idle = idleRef.current;
+    if (idle.key === key) return;
+    clearTimeout(idle.timer);idle.key = key;
+    if (w) idle.timer = setTimeout(() => {
+      stateRef.current.idle = key;forceRender();
+    }, NET_IDLE);
+  });
+  const bench = ({ m, p }) => {
+    m.benched = true;p.isCpu = true;stateRef.current.logs.push(`${p.name} の番は、CPUが代わりに打つ`);forceRender();
+  };
   // ホスト：場面が変わるたびに、参加者それぞれの見え方を送る
   useEffect(() => {
     const net = netRef.current;
@@ -1611,6 +1791,19 @@ const App = () => {
         localStorage.setItem('decem_settings', JSON.stringify(safeSettings));
       } catch (e) {}
     }
+  }, []);
+
+  // 友だちとの対戦では「あなた」を名前に使わない（相手の画面で意味が変わる）
+  const netPanelOpen = !!netPanel;
+  useEffect(() => {
+    if (netPanelOpen) setSettings(current => current.playerName === 'あなた' ? { ...current, playerName: '' } : current);
+  }, [netPanelOpen]);
+
+  // 挿絵を先に読んでおく（初めてのカットインで絵が遅れないように）
+  useEffect(() => {
+    const t = setTimeout(() => ['back', ...RANKS.map(r => `c${r}`)].forEach(f => {
+      new Image().src = `img/${f}.webp`;
+    }), 800);return () => clearTimeout(t);
   }, []);
 
   // 設定画面でAIを選んでいる間、使えるモデル一覧を取りに行く（APIキーの入力中は少し待ってから）
@@ -1647,8 +1840,12 @@ const App = () => {
 
   const clearEffect = useCallback(() => {
     if (stateRef.current) stateRef.current.currentEffect = (stateRef.current.effectQueue || []).shift() || null;
-    forceRender();
+    armVeil(stateRef, forceRender);forceRender();
   }, [forceRender]);
+  // カットイン中のタップは、カットインを消すだけ
+  const skipEffects = useCallback(() => {
+    stateRef.current.effectQueue = [];clearEffect();
+  }, [clearEffect]);
 
   useEffect(() => {
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
@@ -1667,8 +1864,18 @@ const App = () => {
 
     try {
       const addLog = msg => s.logs.push(msg);
-      const playEffect = rank => {
-        if (s.isSkipping) return;const e = { rank, id: Date.now() + Math.random() };if (net) (s.fx = s.fx || []).push(e);if (!settings.enableAnimation) return;if (s.currentEffect) (s.effectQueue = s.effectQueue || []).push(e);else s.currentEffect = e;
+      const lead = LOG_LEAD[actionType],
+            before = lead !== undefined && settings.enableAnimation && !s.isSkipping ? snapshot(s, lead) : null;
+      if (lead !== undefined || actionType === 'PLAY_CARD') s.fxMs = 0;
+      // late：めくれた後に出すカットイン（転生）
+      const playEffect = (rank, late) => {
+        if (s.isSkipping) return;
+        const e = { rank, id: Date.now() + Math.random() };if (late) e.late = true;
+        s.fxMs = (s.fxMs || 0) + cutMs(rank);
+        if (net) (s.fx = s.fx || []).push(e);
+        if (settings.enableAnimation) {
+          if (late && before) before.late.push(e);else pushFx(s, e);
+        }
       };
 
       const say = (player, key) => {
@@ -1685,6 +1892,9 @@ const App = () => {
 
         if (survivors.length <= 1 || s.deck.length === 0) {
           s.phase = 'GAME_END';
+          if (settings.enableAnimation) {
+            const ms = suspenseMs(s, 'p_0');if (ms) s.veil = { ...snapshot(s, 0), ms, finale: true };
+          }
           if (survivors.length === 1) {
             s.winner = survivors[0];
             s.endReason = `生き残ったのは ${s.winner.name}`;addLog(`決着：${s.winner.name} の勝ち`);
@@ -1709,7 +1919,7 @@ const App = () => {
               s.endReason = `山札切れ。${maxRank} で並んだ`;addLog(`山札切れ：同じ数字で引き分け`);
             }
           }
-          forceRender();
+          armVeil(stateRef, forceRender);forceRender();
           return;
         }
 
@@ -1729,22 +1939,36 @@ const App = () => {
           forceRender();
           const no = s.gameNo;
           const done = () => {
-            clearTimeout(s.timer);s.waitDone = null;
+            clearTimeout(s.timer);s.waitDone = null;s.veil = null;
+            if (!net) {
+              s.lateFx = null;s.currentEffect = null;s.effectQueue = [];
+            }
             if (s.gameNo === no && s.gameState === 'playing' && s.phase === 'WAIT_RESULT') executeEndTurn();
           };
+          // 1人用は、カットインとめくれが終わってから読む時間を数える。対戦は全員の画面に合わせて、時間で決める
+          let rested = false;
           const tick = () => {
-            if (winRef.current && !net) s.timer = setTimeout(tick, 300);else done();
+            if (!net && (winRef.current || s.currentEffect || s.veil || s.lateFx)) {
+              s.shown = true;s.timer = setTimeout(tick, 100);return;
+            }
+            if (net || rested) {
+              done();return;
+            }
+            rested = true;s.timer = setTimeout(tick, !settings.enableAnimation ? 1200 : s.shown ? 1400 : 2200);
           };
+          s.shown = false;
           clearTimeout(s.timer);s.waitDone = done;
           s.hold = !!(!net && s.pendingAction && s.pendingAction.targetId === 'p_0' && s.players[s.turnIndex].isCpu);
-          if (!s.hold) s.timer = setTimeout(tick, net ? 3200 : settings.enableAnimation ? 2600 : 1200);
+          if (net) {
+            const ms = (s.fxMs || 0) + suspenseMs(s, '');s.timer = setTimeout(tick, ms ? ms + 1600 : 2600);
+          } else if (!s.hold) s.timer = setTimeout(tick, 30);
         } else {
           executeEndTurn();
         }
       };
 
       const resetWaits = () => {
-        clearTimeout(s.timer);s.waitDone = null;s.gameNo++;cpuProcessingRef.current = false;
+        clearTimeout(s.timer);s.waitDone = null;s.veil = null;s.lateFx = null;s.currentEffect = null;s.effectQueue = [];s.gameNo++;cpuProcessingRef.current = false;
       };
 
       const discardCard = (player, cardIndex, isHidden = false, isPlayed = false) => {
@@ -1763,7 +1987,7 @@ const App = () => {
 
       const handleReincarnation = player => {
         if (s.reincarnationCard) {
-          playEffect(10);
+          playEffect(10, true);
           while (player.hand.length > 0) discardCard(player, 0);
           player.hand = [s.reincarnationCard];s.reincarnationCard = null;
           player.isOut = false;say(player, 'revive');
@@ -1786,12 +2010,12 @@ const App = () => {
             });
             newDeck = shuffleCards(newDeck).map((card, i) => ({ id: `c_${i + 1}`, rank: card.rank })); // 番号から数字が分からないように、混ぜてから付ける
             const seat = (id, name, extra) => ({ id, name, hand: [], discarded: [], isOut: false, isProtected: false, isSage: false, knownCards: {}, ...extra });
-            let humans = [settings.playerName],
+            let humans = [settings.playerName.trim() || 'あなた'],
                 cpus = settings.cpuCount;
             if (net) {
               net.members = net.members.filter(m => m.online);
               net.members.forEach((m, i) => {
-                m.seat = `p_${i}`;m.sent = '';
+                m.seat = `p_${i}`;m.sent = '';m.benched = false;
               });
               humans = net.members.map(m => m.name);cpus = Math.min(net.cpu, NET_MAX - humans.length);net.playing = true;
             }
@@ -1906,118 +2130,121 @@ const App = () => {
             if (targetP.isProtected) {
               say(targetP, 'guard');
               addLog(`${targetP.name} は守護中。効かない`);
-              s.actionBoard.details = { type: 'miss' };
+              s.actionBoard.details = { type: 'miss' };s.actionBoard.guard = true;
               s.actionBoard.resultMessage = `${targetP.name} は守護中。効かない`;
               endTurn();
               break;
             }
 
-            if (rank === 2) s.phase = 'NUMBER_SELECTION';else if (rank === 3) {
-              playEffect(3);
-              s.actionBoard.details = { type: 'see' };
-              sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
+            if (rank === 2) {
+              playEffect(2);s.phase = 'NUMBER_SELECTION';
+            } // 当たり外れが分かる前に出す
+            else if (rank === 3) {
+                playEffect(3);
+                s.actionBoard.details = { type: 'see' };
+                sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
 
-              if (sourceP.isCpu) {
-                addLog(`${sourceP.name} が ${targetP.name} の手札を見た`);
-                s.actionBoard.resultMessage = `${targetP.name} の手札を見た`;
-                endTurn();
-              } else {
-                s.phase = 'VIEW_CARD';s.pendingAction.targetCards = [...targetP.hand];
-                addLog(`${sourceP.name} が ${targetP.name} の手札を見た`);
-                s.actionBoard.resultMessage = `${targetP.name} の手札を見た`;
-              }
-            } else if (rank === 5) {
-              if (s.deck.length === 0) {
-                addLog(`山札切れで不発`);
-                s.actionBoard.resultMessage = "山札切れで不発";
-                endTurn();
-              } else {
-                playEffect(5);targetP.hand.push(s.deck.pop());
-                targetP.hand = shuffleCards(targetP.hand);
-                addLog(`${targetP.name} は1枚引かされた`);
-                s.phase = 'CARD_SELECTION';s.pendingAction.type = 'DEATH';s.pendingAction.cards = [...targetP.hand];
-                s.actionBoard.details = { type: 'death_target' };
-                s.actionBoard.resultMessage = `${targetP.name} は1枚引かされた`;
-              }
-            } else if (rank === 6) {
-              playEffect(6);
-              const sRank = sourceP.hand[0].rank;const tRank = targetP.hand[0].rank;
-              const seenBy = (pl, target) => pl.id === sourceP.id || pl.id === targetP.id || pl.knownCards[target.hand[0].id] !== undefined;
-              const views = s.players.filter(pl => pl.human).map(pl => ({ id: pl.id, sv: seenBy(pl, sourceP), tv: seenBy(pl, targetP) }));
-
-              sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
-              targetP.knownCards = { ...targetP.knownCards, [sourceP.hand[0].id]: sourceP.hand[0].rank };
-
-              let result = sRank > tRank ? 'source' : sRank < tRank ? 'target' : 'draw';
-              if (result !== 'draw') say(result === 'source' ? sourceP : targetP, 'win');
-              s.actionBoard.details = { type: 'battle', sourceRank: sRank, targetRank: tRank, result, sourceVisible: false, targetVisible: false };
-              s.actionBoard.by = {};
-              const duelLog = { text: `対決：${sourceP.name} 対 ${targetP.name}`, by: {} };
-              views.forEach(v => {
-                s.actionBoard.by[v.id] = { details: { sourceVisible: v.sv, targetVisible: v.tv } };
-                if (v.sv || v.tv) duelLog.by[v.id] = `対決：${sourceP.name}[${v.sv ? sRank : '?'}] 対 ${targetP.name}[${v.tv ? tRank : '?'}]`;
-              });
-              s.logs.push(duelLog);
-
-              if (result === 'source') {
-                if (targetP.hand[0] && targetP.hand[0].rank === 10) {
-                  addLog(`${sourceP.name} の勝ち。${targetP.name} は英雄`);
-                  s.actionBoard.resultMessage = `${sourceP.name} の勝ち\n${targetP.name} は転生`;
-                  killPlayer(targetP);handleReincarnation(targetP);
+                if (sourceP.isCpu) {
+                  addLog(`${sourceP.name} が ${targetP.name} の手札を見た`);
+                  s.actionBoard.resultMessage = `${targetP.name} の手札を見た`;
+                  endTurn();
                 } else {
-                  addLog(`${sourceP.name} の勝ち。${targetP.name} は脱落`);
-                  s.actionBoard.resultMessage = `${sourceP.name} の勝ち\n${targetP.name} は脱落`;
-                  killPlayer(targetP);
+                  s.phase = 'VIEW_CARD';s.pendingAction.targetCards = [...targetP.hand];
+                  addLog(`${sourceP.name} が ${targetP.name} の手札を見た`);
+                  s.actionBoard.resultMessage = `${targetP.name} の手札を見た`;
                 }
-              } else if (result === 'target') {
-                addLog(`${targetP.name} の勝ち。${sourceP.name} は脱落`);
-                s.actionBoard.resultMessage = `${targetP.name} の勝ち\n${sourceP.name} は脱落`;
-                killPlayer(sourceP);
-              } else {
-                if (targetP.hand[0] && targetP.hand[0].rank === 10) {
-                  addLog(`相打ち。${targetP.name} は英雄`);
-                  s.actionBoard.resultMessage = `相打ち\n${targetP.name} は転生`;
-                  killPlayer(sourceP);killPlayer(targetP);handleReincarnation(targetP);
+              } else if (rank === 5) {
+                if (s.deck.length === 0) {
+                  addLog(`山札切れで不発`);
+                  s.actionBoard.resultMessage = "山札切れで不発";
+                  endTurn();
                 } else {
-                  addLog(`相打ち。${sourceP.name} と ${targetP.name} は脱落`);
-                  s.actionBoard.resultMessage = `相打ち。二人とも脱落`;
-                  killPlayer(sourceP);killPlayer(targetP);
+                  playEffect(5);targetP.hand.push(s.deck.pop());
+                  targetP.hand = shuffleCards(targetP.hand);
+                  addLog(`${targetP.name} は1枚引かされた`);
+                  s.phase = 'CARD_SELECTION';s.pendingAction.type = 'DEATH';s.pendingAction.cards = [...targetP.hand];
+                  s.actionBoard.details = { type: 'death_target' };
+                  s.actionBoard.resultMessage = `${targetP.name} は1枚引かされた`;
                 }
-              }
-              endTurn();
-            } else if (rank === 8) {
-              playEffect(8);
-              const temp = sourceP.hand[0];sourceP.hand[0] = targetP.hand[0];targetP.hand[0] = temp;
+              } else if (rank === 6) {
+                playEffect(6);
+                const sRank = sourceP.hand[0].rank;const tRank = targetP.hand[0].rank;
+                const seenBy = (pl, target) => pl.id === sourceP.id || pl.id === targetP.id || pl.knownCards[target.hand[0].id] !== undefined;
+                const views = s.players.filter(pl => pl.human).map(pl => ({ id: pl.id, sv: seenBy(pl, sourceP), tv: seenBy(pl, targetP) }));
 
-              sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
-              targetP.knownCards = { ...targetP.knownCards, [sourceP.hand[0].id]: sourceP.hand[0].rank };
+                sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
+                targetP.knownCards = { ...targetP.knownCards, [sourceP.hand[0].id]: sourceP.hand[0].rank };
 
-              addLog(`${sourceP.name} と ${targetP.name} が手札を交換`);
-              s.actionBoard.details = { type: 'exchange', got: null };
-              s.actionBoard.resultMessage = '手札が入れ替わった';
-              s.actionBoard.by = {};
-              [[sourceP, targetP], [targetP, sourceP]].forEach(([me, other]) => {
-                if (me.human) s.actionBoard.by[me.id] = { details: { got: me.hand[0].rank }, message: `手札を交換\n${CARD_INFO[other.hand[0].rank].name} → ${CARD_INFO[me.hand[0].rank].name}` };
-              });
-              endTurn();
-            } else if (rank === 9 || rank === 1) {
-              if (s.deck.length === 0) {
-                addLog(`山札切れで不発`);
-                s.actionBoard.resultMessage = "山札切れで不発";
-                endTurn();
-              } else {
-                playEffect(rank);say(sourceP, 'crown');targetP.hand.push(s.deck.pop());
-
-                s.players.forEach(pl => {
-                  pl.knownCards = { ...pl.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank, [targetP.hand[1].id]: targetP.hand[1].rank };
+                let result = sRank > tRank ? 'source' : sRank < tRank ? 'target' : 'draw';
+                if (result !== 'draw') say(result === 'source' ? sourceP : targetP, 'win');
+                s.actionBoard.details = { type: 'battle', sourceRank: sRank, targetRank: tRank, result, sourceVisible: false, targetVisible: false };
+                s.actionBoard.by = {};
+                const duelLog = { text: `対決：${sourceP.name} 対 ${targetP.name}`, by: {} };
+                views.forEach(v => {
+                  s.actionBoard.by[v.id] = { details: { sourceVisible: v.sv, targetVisible: v.tv } };
+                  if (v.sv || v.tv) duelLog.by[v.id] = `対決：${sourceP.name}[${v.sv ? sRank : '?'}] 対 ${targetP.name}[${v.tv ? tRank : '?'}]`;
                 });
+                s.logs.push(duelLog);
 
-                addLog(`${targetP.name} は1枚引かされ、手札を公開`);
-                s.phase = 'CARD_SELECTION';s.pendingAction.type = 'EMPEROR';s.pendingAction.cards = [...targetP.hand];
-                s.actionBoard.details = { type: 'emperor_target', cards: [...targetP.hand] };
-                s.actionBoard.resultMessage = `${targetP.name} の手札が公開された`;
+                if (result === 'source') {
+                  if (targetP.hand[0] && targetP.hand[0].rank === 10) {
+                    addLog(`${sourceP.name} の勝ち。${targetP.name} は英雄`);
+                    s.actionBoard.resultMessage = `${sourceP.name} の勝ち\n${targetP.name} は転生`;
+                    killPlayer(targetP);handleReincarnation(targetP);
+                  } else {
+                    addLog(`${sourceP.name} の勝ち。${targetP.name} は脱落`);
+                    s.actionBoard.resultMessage = `${sourceP.name} の勝ち\n${targetP.name} は脱落`;
+                    killPlayer(targetP);
+                  }
+                } else if (result === 'target') {
+                  addLog(`${targetP.name} の勝ち。${sourceP.name} は脱落`);
+                  s.actionBoard.resultMessage = `${targetP.name} の勝ち\n${sourceP.name} は脱落`;
+                  killPlayer(sourceP);
+                } else {
+                  if (targetP.hand[0] && targetP.hand[0].rank === 10) {
+                    addLog(`相打ち。${targetP.name} は英雄`);
+                    s.actionBoard.resultMessage = `相打ち\n${targetP.name} は転生`;
+                    killPlayer(sourceP);killPlayer(targetP);handleReincarnation(targetP);
+                  } else {
+                    addLog(`相打ち。${sourceP.name} と ${targetP.name} は脱落`);
+                    s.actionBoard.resultMessage = `相打ち。二人とも脱落`;
+                    killPlayer(sourceP);killPlayer(targetP);
+                  }
+                }
+                endTurn();
+              } else if (rank === 8) {
+                playEffect(8);
+                const temp = sourceP.hand[0];sourceP.hand[0] = targetP.hand[0];targetP.hand[0] = temp;
+
+                sourceP.knownCards = { ...sourceP.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank };
+                targetP.knownCards = { ...targetP.knownCards, [sourceP.hand[0].id]: sourceP.hand[0].rank };
+
+                addLog(`${sourceP.name} と ${targetP.name} が手札を交換`);
+                s.actionBoard.details = { type: 'exchange', got: null };
+                s.actionBoard.resultMessage = '手札が入れ替わった';
+                s.actionBoard.by = {};
+                [[sourceP, targetP], [targetP, sourceP]].forEach(([me, other]) => {
+                  if (me.human) s.actionBoard.by[me.id] = { details: { got: me.hand[0].rank }, message: `手札を交換\n${CARD_INFO[other.hand[0].rank].name} → ${CARD_INFO[me.hand[0].rank].name}` };
+                });
+                endTurn();
+              } else if (rank === 9 || rank === 1) {
+                if (s.deck.length === 0) {
+                  addLog(`山札切れで不発`);
+                  s.actionBoard.resultMessage = "山札切れで不発";
+                  endTurn();
+                } else {
+                  playEffect(rank);say(sourceP, 'crown');targetP.hand.push(s.deck.pop());
+
+                  s.players.forEach(pl => {
+                    pl.knownCards = { ...pl.knownCards, [targetP.hand[0].id]: targetP.hand[0].rank, [targetP.hand[1].id]: targetP.hand[1].rank };
+                  });
+
+                  addLog(`${targetP.name} は1枚引かされ、手札を公開`);
+                  s.phase = 'CARD_SELECTION';s.pendingAction.type = 'EMPEROR';s.pendingAction.cards = [...targetP.hand];
+                  s.actionBoard.details = { type: 'emperor_target', cards: [...targetP.hand] };
+                  s.actionBoard.resultMessage = `${targetP.name} の手札が公開された`;
+                }
               }
-            }
             break;
           }
         case 'SELECT_NUMBER':
@@ -2031,7 +2258,6 @@ const App = () => {
 
             say(isHit ? sourceP : targetP, isHit ? 'hit' : 'dodge');
             if (isHit) {
-              playEffect(2);
               addLog(`的中！`);const discarded = discardCard(targetP, 0);
               s.actionBoard.resultMessage = `的中！ ${targetP.name} は脱落`;
               if (discarded && discarded.rank === 10) {
@@ -2101,7 +2327,7 @@ const App = () => {
                   } else if (type === 'EMPEROR') {
                     addLog(`皇帝の処刑は転生できない`);
                     s.actionBoard.resultMessage += "\n皇帝の処刑。転生できない";
-                    killPlayer(targetP);
+                    targetP.fell = 10;killPlayer(targetP);
                   }
                 }
               }
@@ -2112,7 +2338,7 @@ const App = () => {
           }
         case 'SKIP_TO_END':
           {
-            s.isSkipping = true;if (s.waitDone) s.waitDone();break;
+            s.isSkipping = true;s.veil = null;s.lateFx = null;s.currentEffect = null;s.effectQueue = [];if (s.waitDone) s.waitDone();break;
           }
         case 'CLOSE_VIEW':
           {
@@ -2132,6 +2358,11 @@ const App = () => {
           {
             if (s.waitDone) s.waitDone();return;
           }
+      }
+      if (before) {
+        const ms = suspenseMs(s, 'p_0');
+        if (ms) s.veil = { ...before, ms };else before.late.forEach(e => pushFx(s, e));
+        armVeil(stateRef, forceRender);
       }
     } catch (e) {
       console.error(e);s.logs.push(`[Error] ${e.message}`);
@@ -2159,9 +2390,9 @@ const App = () => {
             run = ++runRef.current;
       const stale = () => st.gameNo !== no || st.gameState !== 'playing' || run !== runRef.current || !cp.isCpu;
       const slow = settings.enableAnimation;
-      let delay = slow ? 1300 : 600;
-      if (st.phase === 'DRAW') delay = slow ? 800 : 350;
-      if (st.phase === 'CARD_SELECTION') delay = slow ? 1600 : 700;
+      let delay = { DRAW: slow ? 600 : 350, TARGET_SELECTION: slow ? 500 : 350, NUMBER_SELECTION: slow ? 600 : 500, CARD_SELECTION: slow ? 1000 : 700 }[st.phase] || (slow ? 1000 : 600);
+      // カットインとめくれが終わってから考え始める（対戦は、参加者の画面に合わせて時間で待つ）
+      if (netRef.current && (st.phase === 'NUMBER_SELECTION' || st.phase === 'CARD_SELECTION')) delay += (st.fxMs || 0) + suspenseMs(st, '');else while ((st.currentEffect || st.veil || st.lateFx) && !st.isSkipping && !stale()) await new Promise(r => setTimeout(r, 60));
       if (st.isSkipping) delay = 10;
 
       await new Promise(r => {
@@ -2180,7 +2411,7 @@ const App = () => {
 
       const chooseRandom = items => items[Math.floor(Math.random() * items.length)];
       const getPublicRemainingCount = rank => {
-        const countInDiscard = st.discardPile.filter(d => d.card.rank === rank).length;
+        const countInDiscard = st.discardPile.filter(d => d.card.rank === rank && (!d.isHidden || d.playerId === cp.id)).length; // 他人の裏向きの捨て札は数えない
         const myHandCount = cp.hand.filter(c => c.rank === rank).length;
         return Math.max(0, CARD_INFO[rank].count - countInDiscard - myHandCount);
       };
@@ -2273,6 +2504,16 @@ const App = () => {
         if (phase === 'PLAY') {
           let playable = cp.hand.filter(c => c.rank !== 10);
           if (playable.length === 0) playable = cp.hand;
+          // 山札が尽きた最後の番：手元に残った数字で決まるので、大きいほうを残す。
+          // 精霊だけは、もっと大きい札を持つ相手が分かっていれば出し、分からなければ小さい札を渡されないよう残す
+          if (st.deck.length === 0 && playable.length === 2) {
+            const [low, high] = [...playable].sort((a, b) => a.rank - b.rank);
+            const best = Math.max(0, ...st.players.filter(p => !p.isOut && !p.isProtected && p.id !== cp.id).map(p => getKnownRank(p) || 0));
+            const swap = playable.find(c => c.rank === 8),
+                  rest = playable.find(c => c !== swap);
+            const out = swap ? best > Math.max(8, rest.rank) ? swap : rest : low;
+            return { type: 'PLAY_CARD', payload: { cardId: out.id } };
+          }
           let bestCard = playable[0];let maxScore = -999;const deckSize = st.deck.length;
 
           playable.forEach(c => {
@@ -2286,11 +2527,12 @@ const App = () => {
                 const boyInDiscard = st.discardPile.filter(d => d.card.rank === 1 && d.isPlayed).length;
                 score = boyInDiscard > 0 ? 100 : 20;break;
               case 8:
-                if (otherRank <= 4 && st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) >= 8)) score = 170;else if (otherRank <= 3) score = 140;else if (otherRank >= 7) score = -100;else score = 10;break;
+                if (otherRank <= 4 && st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) >= 8)) score = 170;else if (otherRank <= 3) score = 25; // 分からない相手に8を渡すのは損
+                else if (otherRank >= 7) score = -100;else score = 10;break;
               case 6:
                 if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) !== undefined && otherRank > getKnownRank(p))) score = 160;else if (otherRank >= 8) score = 150;else if (otherRank === 7) score = 60;else score = -100;break;
               case 9:
-                if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) === 10)) score = 180;else score = 70;break;
+                if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p) === 10)) score = 180;else score = 30;break;
               case 5:
                 score = 45;if (otherRank === 9 || otherRank === 2) score += 20;break;
               case 3:
@@ -2299,6 +2541,10 @@ const App = () => {
                 if (st.players.some(p => !p.isOut && !p.isProtected && p.id !== cp.id && getKnownRank(p))) score = 190;else score = 30 + (18 - deckSize) * 2;break;
             }
             if (otherRank === c.rank) score += 5;
+            // 見られた札は持ち続けない。残すなら乙女で守る
+            const spied = card => card && st.players.some(p => !p.isOut && p.id !== cp.id && p.knownCards[card.id] !== undefined);
+            if (spied(c)) score += 30;
+            if (c.rank === 4 && spied(other)) score += 40;
             if (score > maxScore) {
               maxScore = score;bestCard = c;
             }
@@ -2344,8 +2590,9 @@ const App = () => {
           const knownTargetRank = getKnownRank(targetP);
           if (knownTargetRank !== undefined) return { type: 'SELECT_NUMBER', payload: { number: knownTargetRank } };
 
-          const possible = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(rank => getRemainingCount(rank) > 0).sort((a, b) => getRemainingCount(b) - getRemainingCount(a) || b - a);
-          const guess = possible.length > 0 ? possible[0] : getWeightedGuess(getRemainingCount);
+          // 残り枚数がいちばん多い数字の中から、毎回ちがうものを選ぶ
+          const most = Math.max(...RANKS.map(getRemainingCount));
+          const guess = most > 0 ? chooseRandom(RANKS.filter(rank => getRemainingCount(rank) === most)) : getWeightedGuess(getRemainingCount);
           return { type: 'SELECT_NUMBER', payload: { number: guess } };
         }
 
@@ -2451,17 +2698,19 @@ const App = () => {
       if (action) dispatch(action.type, action.payload);
     };
     runCpuTurn();
-  }, [st.gameNo, st ? st.phase : null, st ? st.turnIndex : null, st ? st.gameState : null, dispatch, settings.enableAnimation, settings.cpuLevel, st ? st.isSkipping : false, settings.geminiApiKey, isGuest, !!(st.players[st.turnIndex] && st.players[st.turnIndex].isCpu)]);
+  }, [st.gameNo, st ? st.phase : null, st ? st.turnIndex : null, st ? st.gameState : null, dispatch, settings.enableAnimation, settings.cpuLevel, st ? st.isSkipping : false, settings.geminiApiKey, isGuest, !!(st.players[st.turnIndex] && st.players[st.turnIndex].isCpu), renderTrigger]); // renderTrigger：描画が1回捨てられても、次の進行で必ず呼ばれるようにする
 
   // --- 画面 ---
   const meId = isGuest && st.meId || 'p_0';
-  const myPlayer = st.players.find(p => p.id === meId) || null;
-  const logs = st.logs.map(l => logFor(l, meId));
+  const seenPlayers = st.veil ? st.veil.players : st.players; // めくれるまでは、直前の様子を見せる
+  const myPlayer = seenPlayers.find(p => p.id === meId) || null;
+  const logs = (st.veil ? st.logs.slice(0, st.veil.logLen) : st.logs).map(l => logFor(l, meId));
+  const sayings = (st.veil ? st.veil.say : st.say) || {};
   const myKnownCards = myPlayer ? myPlayer.knownCards : {};
-  const mySeat = st.players.indexOf(myPlayer);
-  const opponents = st.players.slice(mySeat + 1).concat(st.players.slice(0, Math.max(0, mySeat))); // 自分の次の人から並べる
+  const mySeat = seenPlayers.indexOf(myPlayer);
+  const opponents = seenPlayers.slice(mySeat + 1).concat(seenPlayers.slice(0, Math.max(0, mySeat))); // 自分の次の人から並べる
   const turnPlayer = st.players[st.turnIndex] || null;
-  const isMyTurn = !!(myPlayer && turnPlayer && turnPlayer.id === myPlayer.id);
+  const isMyTurn = !!(myPlayer && turnPlayer && turnPlayer.id === myPlayer.id && !turnPlayer.isCpu);
   const playing = st.gameState === 'playing';
   const phase = st.phase;
 
@@ -2485,8 +2734,8 @@ const App = () => {
   closeRef.current = closeWin;
   useEffect(() => {
     const pop = () => {
-      winRef.current = null;setWin(null);
-    };
+      if (!winRef.current) return;winRef.current = null;setWin(null);
+    }; // 閉じた後に遅れて届いた「戻る」で、空の窓を二度閉じない
     const key = e => {
       if (e.key === 'Escape' && winRef.current) closeRef.current();
     };
@@ -2498,7 +2747,7 @@ const App = () => {
 
   // 見えている情報から数えた、まだ出ていない枚数
   const unseen = rank => {
-    const gone = st.discardPile.filter(d => d.card.rank === rank && (!d.isHidden || d.playerId === meId)).length;
+    const gone = (st.veil || st).discardPile.filter(d => d.card.rank === rank && (!d.isHidden || d.playerId === meId)).length;
     const mine = myPlayer ? myPlayer.hand.filter(c => c.rank === rank).length : 0;
     return Math.max(0, CARD_INFO[rank].count - gone - mine);
   };
@@ -2511,15 +2760,27 @@ const App = () => {
     const h = heard.current;
     const e = st.currentEffect;
     if (e && e.id !== h.effect) {
-      h.effect = e.id;sfx(e.rank === 1 ? 'revolution' : e.rank === 9 ? 'execute' : e.rank === 10 ? 'rebirth' : 'cut', soundOn);
+      h.effect = e.id;sfx({ 1: 'revolution', 5: 'death', 6: 'duel', 9: 'execute', 10: 'rebirth' }[e.rank] || 'cut', soundOn);
     }
-    const pile = st.discardPile.length,
-          out = st.players.filter(p => p.isOut).length;
-    if (pile > h.pile && !st.isSkipping) sfx('place', soundOn);
-    if (out > h.out && !st.isSkipping && st.phase !== 'GAME_END') sfx('out', soundOn);
-    h.pile = pile;h.out = out;
-    if (st.phase === 'GAME_END' && h.end !== st.gameNo) {
-      h.end = st.gameNo;sfx(st.winner && st.winner.id === meId ? 'win' : 'lose', soundOn);
+    const seen = st.veil || st,
+          pile = seen.discardPile.length,
+          out = seen.players.filter(p => p.isOut).length,
+          deck = st.deck.length;
+    const loud = soundOn && !st.isSkipping;
+    if (pile > h.pile) sfx('place', loud);else if (deck < h.deck && phase !== 'GAME_END') sfx('draw', loud);
+    if (out > h.out && st.phase !== 'GAME_END') sfx('out', loud);
+    h.pile = pile;h.out = out;h.deck = deck;
+    const b = st.actionBoard,
+          d = b && b.details,
+          step = d && !st.veil && !st.currentEffect ? `${b.id}|${d.type}` : '';
+    if (step && step !== h.step) {
+      h.step = step;if (d.type === 'guess') sfx(d.isHit ? 'hit' : 'miss', loud);else if (b.guard) sfx('guard', loud);
+    }
+    const mine = isMyTurn && phase === 'DRAW' ? `${st.gameNo}|${deck}|${pile}` : '';
+    if (mine && mine !== h.turn) sfx('turn', loud);
+    h.turn = mine;
+    if (st.phase === 'GAME_END' && !st.veil && h.end !== st.gameNo) {
+      h.end = st.gameNo;const w = st.winner && st.winner.id;sfx(w === meId ? 'win' : w === 'draw' ? 'even' : 'lose', soundOn);
     }
   });
   const toggleSound = () => {
@@ -2531,6 +2792,24 @@ const App = () => {
     } catch (e) {}
     unlockAudio();if (next.sound) setTimeout(() => sfx('cut', true), 60);
   };
+
+  // 狙える相手が1人だけなら、出した札を見せてから自動で狙う
+  const autoRef = useRef('');
+  useEffect(() => {
+    if (st.gameState !== 'playing' || phase !== 'TARGET_SELECTION' || !isMyTurn || st.currentEffect || winRef.current) return;
+    const only = st.players.filter(p => !p.isOut && p.id !== meId),
+          key = `${st.gameNo}|${st.actionBoard.id}`;
+    if (only.length !== 1 || autoRef.current === key) return;
+    autoRef.current = key;
+    setTimeout(() => {
+      const s = stateRef.current,
+            p = s.players[s.turnIndex];
+      if (winRef.current) {
+        autoRef.current = '';return;
+      }
+      if (s.gameNo === st.gameNo && s.gameState === 'playing' && s.phase === 'TARGET_SELECTION' && p.id === meId) dispatchRef.current('SELECT_TARGET', { targetId: only[0].id });
+    }, settings.enableAnimation ? 700 : 250);
+  });
 
   // 戦績：決着したら1回だけ数える
   const [record, setRecord] = useState(loadRecord);
@@ -2624,7 +2903,7 @@ const App = () => {
       'label',
       { className: 'field' },
       '\u540D\u524D',
-      React.createElement('input', { type: 'text', value: settings.playerName, maxLength: 10, onChange: e => setSetting({ playerName: e.target.value }) })
+      React.createElement('input', { type: 'text', placeholder: '\u547C\u3073\u540D', value: settings.playerName, maxLength: 10, onChange: e => setSetting({ playerName: e.target.value }) })
     );
     let netPanelView = null;
     if (online) {
@@ -2805,7 +3084,7 @@ const App = () => {
               'label',
               { className: 'field' },
               '\u540D\u524D',
-              React.createElement('input', { type: 'text', value: settings.playerName, maxLength: 10, onChange: e => setSetting({ playerName: e.target.value }) })
+              React.createElement('input', { type: 'text', placeholder: '\u3042\u306A\u305F', value: settings.playerName, maxLength: 10, onChange: e => setSetting({ playerName: e.target.value }) })
             ),
             React.createElement(
               'div',
@@ -2822,6 +3101,8 @@ const App = () => {
             React.createElement(
               'p',
               { className: 'note center' },
+              { 1: '1対1の読み合い', 2: '三つどもえ', 3: 'にぎやかな4人戦' }[settings.cpuCount],
+              '\u30FB',
               hasClaude && settings.cpuLevel === 'ai' ? 'Claude が考えて打つ（自分の利用枠を使う）' : (CPU_LEVELS.find(l => l[0] === settings.cpuLevel) || CPU_LEVELS[1])[2]
             ),
             settings.cpuLevel === 'ai' && !hasClaude && React.createElement(
@@ -2902,7 +3183,12 @@ const App = () => {
   // --- 場の中身 ---
   const myChoice = playing && isMyTurn && ['TARGET_SELECTION', 'NUMBER_SELECTION', 'CARD_SELECTION', 'VIEW_CARD'].includes(phase);
   const skippable = playing && !online && !myChoice && (phase === 'WAIT_RESULT' || turnPlayer && turnPlayer.isCpu && phase !== 'GAME_END');
+  const veiled = !!st.veil;
   const skipWait = () => {
+    // 伏せている間は、まずめくる（自分が狙われた時・公開処刑・数字くらべ）
+    if (veiled && !online && (phase !== 'WAIT_RESULT' || st.hold)) {
+      st.now = stepKey(st);dropVeil(stateRef, forceRender);return;
+    }
     if (!skippable) return;
     if (phase === 'WAIT_RESULT') dispatch('SKIP_WAIT');else if (skipRef.current) skipRef.current();
   };
@@ -2915,21 +3201,30 @@ const App = () => {
     if (phase === 'TARGET_SELECTION') {
       choice = React.createElement(
         'div',
-        { className: 'choice', 'data-action-state': 'target-selection' },
-        React.createElement(
+        { className: 'choice aiming', 'data-action-state': 'target-selection' },
+        board && board.card && React.createElement(
           'div',
-          { className: 'headline' },
-          '\u8AB0\u3092\u72D9\u3046\uFF1F'
+          { className: 'from-l' },
+          React.createElement(Card, { rank: board.card.rank })
         ),
         React.createElement(
           'div',
-          { className: 'row' },
-          targets.map(p => React.createElement(
-            'button',
-            { key: p.id, className: 'btn', onClick: () => pick(p.id) },
-            p.name,
-            p.isProtected ? '（守護中）' : ''
-          ))
+          { className: 'ask-who' },
+          React.createElement(
+            'div',
+            { className: 'headline' },
+            '\u8AB0\u3092\u72D9\u3046\uFF1F'
+          ),
+          React.createElement(
+            'div',
+            { className: 'row' },
+            targets.map(p => React.createElement(
+              'button',
+              { key: p.id, className: 'btn', onClick: () => pick(p.id) },
+              p.name,
+              p.isProtected ? '（守護中）' : ''
+            ))
+          )
         )
       );
     } else if (phase === 'NUMBER_SELECTION') {
@@ -3007,18 +3302,20 @@ const App = () => {
 
   const targetP = board && board.target ? st.players.find(p => p.name === board.target) : null;
   const seenRank = board && board.details && board.details.type === 'see' && targetP && targetP.hand[0] ? myKnownCards[targetP.hand[0].id] : undefined;
+  const held = isHost ? waiting() : null,
+        idleWait = held && st.idle === held.key ? held : null;
   let prompt = '';
-  if (playing && phase === 'DRAW') prompt = isMyTurn ? 'あなたの番' : `${turnPlayer.name} の番`;else if (playing && phase === 'PLAY') prompt = isMyTurn ? 'どちらを出す？' : `${turnPlayer.name} が考えている…`;
+  if (idleWait) prompt = `${idleWait.p.name} の操作を待っている`;else if (playing && phase === 'DRAW') prompt = isMyTurn ? 'あなたの番' : `${turnPlayer.name} の番`;else if (playing && phase === 'PLAY') prompt = isMyTurn ? 'どちらを出す？' : `${turnPlayer.name} が考えている…`;
 
   const arena = React.createElement(
     'div',
-    { className: `arena has-pile ${choice ? 'choosing' : ''} ${!choice && phase === 'GAME_END' ? 'ended' : ''} ${skippable ? 'skippable' : ''}`, 'data-board-type': board && board.details ? board.details.type : '', onClick: skipWait },
+    { className: `arena has-pile ${st.now && st.now === stepKey(st) ? 'now' : ''} ${choice ? 'choosing' : ''} ${!choice && phase === 'GAME_END' ? 'ended' : ''} ${skippable ? 'skippable' : ''}`, 'data-board-type': board && board.details ? board.details.type : '', onClick: skipWait },
     React.createElement(
       'span',
       { className: 'crest' },
       React.createElement(Sigil, null)
     ),
-    choice ? React.createElement(
+    st.currentEffect ? null : choice ? React.createElement(
       Fragment,
       null,
       board && board.resultMessage && phase === 'CARD_SELECTION' && React.createElement(
@@ -3030,17 +3327,25 @@ const App = () => {
     ) : phase === 'GAME_END' ? React.createElement(
       Fragment,
       null,
-      board && React.createElement(
+      st.deck.length === 0 && targets.length + (myPlayer && !myPlayer.isOut ? 1 : 0) > 1 ? React.createElement(
         'div',
         { className: 'shown' },
+        React.createElement(Finale, { players: st.players.filter(p => !p.isOut), open: !veiled })
+      ) : board && React.createElement(
+        'div',
+        { className: 'shown now' },
         React.createElement(Board, { board: board, myName: myPlayer.name })
       ),
-      React.createElement(
+      veiled ? React.createElement(
+        'div',
+        { className: 'headline' },
+        '\u5C71\u672D\u304C\u5C3D\u304D\u305F\u3002\u6570\u5B57\u304F\u3089\u3079'
+      ) : React.createElement(
         'div',
         { className: 'outcome' },
         J(st.endReason)
       ),
-      React.createElement(
+      !veiled && React.createElement(
         'div',
         { className: 'row endbar' },
         React.createElement(
@@ -3067,7 +3372,7 @@ const App = () => {
       board && !(board.old && isMyTurn) && React.createElement(
         'div',
         { className: `shown ${board.old ? 'old' : ''}`, key: board.id },
-        React.createElement(Board, { board: board, myName: myPlayer.name, seenRank: seenRank })
+        React.createElement(Board, { board: board, myName: myPlayer.name, seenRank: seenRank, open: !veiled })
       ),
       prompt && React.createElement(
         'div',
@@ -3079,10 +3384,19 @@ const App = () => {
         { className: 'btn gold', 'data-go': 'draw', onClick: () => dispatch('DRAW') },
         '\u672D\u3092\u5F15\u304F'
       ),
-      phase === 'WAIT_RESULT' && st.hold && playing && React.createElement(
+      phase === 'WAIT_RESULT' && st.hold && playing && !veiled && React.createElement(
         'button',
         { className: 'btn gold', 'data-go': 'next' },
         '\u6B21\u3078'
+      ),
+      idleWait && React.createElement(
+        'div',
+        { className: 'row' },
+        React.createElement(
+          'button',
+          { className: 'btn', 'data-go': 'bench', onClick: () => bench(idleWait) },
+          'CPU\u306B\u4EE3\u308F\u3063\u3066\u3082\u3089\u3046'
+        )
       ),
       skippable && !(phase === 'WAIT_RESULT' && st.hold) && settings.enableAnimation && !st.isSkipping && React.createElement(
         'div',
@@ -3164,7 +3478,7 @@ const App = () => {
             React.createElement(
               Flip,
               { delay: .5 + i * .25 },
-              React.createElement(Card, { rank: p.hand[0] ? p.hand[0].rank : p.discarded.length ? p.discarded[p.discarded.length - 1].card.rank : 0, className: p.isOut ? 'dim' : '' })
+              React.createElement(Card, { rank: p.hand[0] ? p.hand[0].rank : p.fell || (p.discarded.length ? p.discarded[p.discarded.length - 1].card.rank : 0), className: p.isOut ? 'dim' : '' })
             ),
             React.createElement(
               'span',
@@ -3205,7 +3519,8 @@ const App = () => {
   // --- 札を選んだ窓 ---
   let detailWin = null;
   if (win && win.type === 'card' && myPlayer) {
-    const card = myPlayer.hand.find(c => c.id === win.id);
+    const card = myPlayer.hand.find(c => c.id === win.id),
+          other = myPlayer.hand.find(c => c.id !== win.id);
     if (card) {
       const info = CARD_INFO[card.rank];
       const canPlay = playing && isMyTurn && phase === 'PLAY' && card.rank !== 10;
@@ -3228,6 +3543,11 @@ const App = () => {
               'p',
               null,
               J(info.text)
+            ),
+            other && React.createElement(
+              'p',
+              { className: 'other' },
+              J(`もう1枚は ${other.rank} ${CARD_INFO[other.rank].name}。${CARD_INFO[other.rank].text}`)
             ),
             React.createElement(
               'div',
@@ -3261,7 +3581,7 @@ const App = () => {
     React.createElement(Backdrop, null),
     React.createElement(
       'div',
-      { className: 'app' },
+      { className: `app ${settings.enableAnimation ? '' : 'fast'}` },
       React.createElement(
         'header',
         { className: 'bar' },
@@ -3332,9 +3652,9 @@ const App = () => {
                   React.createElement(
                     'div',
                     { className: 'row holding', style: { flexWrap: 'nowrap', gap: '.25rem' } },
-                    p.hand.map(c => phase === 'GAME_END' ? React.createElement(
+                    p.hand.map(c => phase === 'GAME_END' && !st.veil ? React.createElement(
                       Flip,
-                      { key: c.id, delay: .4 },
+                      { key: c.id, delay: st.deck.length === 0 ? 0 : .4 },
                       React.createElement(Card, { rank: c.rank })
                     ) : React.createElement(Card, { key: c.id, rank: seenCard(p, c), hidden: seenCard(p, c) === undefined, seen: seenCard(p, c) !== undefined }))
                   ),
@@ -3344,10 +3664,10 @@ const App = () => {
                     { className: 'stamp' },
                     '\u8131\u843D'
                   ),
-                  st.say && st.say[p.id] && phase !== 'GAME_END' && React.createElement(
+                  sayings[p.id] && phase !== 'GAME_END' && React.createElement(
                     'span',
-                    { className: 'say', key: st.say[p.id].id },
-                    J(st.say[p.id].text)
+                    { className: 'say', key: sayings[p.id].id },
+                    J(sayings[p.id].text)
                   )
                 );
               })
@@ -3380,7 +3700,7 @@ const App = () => {
             ),
             React.createElement(
               'div',
-              { className: 'hand' },
+              { className: `hand ${phase === 'WAIT_RESULT' ? 'keep' : ''}` },
               myPlayer.hand.map(card => React.createElement(Card, { key: card.id, rank: card.rank, className: `hand-card ${isMyTurn && phase === 'PLAY' && card.rank !== 10 ? 'glow' : ''}`,
                 onClick: () => openWin({ type: 'card', id: card.id }) }))
             ),
@@ -3396,6 +3716,11 @@ const App = () => {
                 'span',
                 { className: 'badge red' },
                 '\u8131\u843D'
+              ),
+              playing && isGuest && turnPlayer && myPlayer.isCpu && !myPlayer.isOut && phase !== 'GAME_END' && React.createElement(
+                'button',
+                { className: 'btn', 'data-go': 'return', onClick: () => netRef.current.act('RETURN') },
+                '\u81EA\u5206\u3067\u6253\u3064'
               ),
               playing && !online && myPlayer.isOut && !st.isSkipping && phase !== 'GAME_END' && React.createElement(
                 'button',
@@ -3417,7 +3742,7 @@ const App = () => {
         )
       )
     ),
-    React.createElement(EffectOverlay, { effect: st.currentEffect, onComplete: clearEffect }),
+    React.createElement(EffectOverlay, { effect: st.currentEffect, onComplete: clearEffect, onSkip: skipEffects }),
     result,
     rulesWin,
     detailWin,

@@ -1,6 +1,9 @@
 このフォルダの部品（ゲームが読み込む。MIT ライセンス）
 
 peerjs.min.js   PeerJS 1.5.4           https://github.com/peers/peerjs            Copyright (c) 2015 Michelle Bu and Eric Zhang, http://peerjs.com
+react.production.min.js      React 18.3.1      https://github.com/facebook/react   Copyright (c) Facebook, Inc. and its affiliates.
+react-dom.production.min.js  React DOM 18.3.1  同上
+  （React の2つの取得元：unpkg、2026-12-24）
 
 取得元：cdnjs（https://cdnjs.cloudflare.com/ajax/libs/...）、2026-09-22
 以下は MIT License の本文（Copyright の行は上のとおり）。
